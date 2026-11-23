@@ -12,6 +12,7 @@ from email.utils import formataddr
 from html import escape
 
 NOME_LOJA = "Mercado de Relíquias"
+SERIFA = "Georgia,'Times New Roman',serif"
 
 
 def _config():
@@ -32,38 +33,40 @@ def montar(dados):
     pedido = dados.get("pedidoId", "")
     itens = dados.get("itens") or []
     total = dados.get("total", "")
-    mensagem = dados.get("mensagem", "")
+    # Na confirmação a frase só repetiria o número e o total; no lote esgotado ela traz a informação "nada foi cobrado".
+    nota = "" if confirmada else dados.get("mensagem", "")
+    titulo = "Arrematação confirmada" if confirmada else "Lote esgotado"
     assunto = "{}: arrematação {} {}".format(NOME_LOJA, pedido, "confirmada" if confirmada else "não confirmada")
 
     linhas_texto = "\n".join("- {}, {}".format(i["nome"], _pecas(i["quantidade"])) for i in itens)
-    texto = "{}\n\n{}\n\nTotal: {}\n\n{}\n".format(mensagem, linhas_texto, total, NOME_LOJA)
+    texto = "{}\nArrematação #{}\n\n{}\n\nTotal: {}\n".format(titulo, pedido, linhas_texto, total)
+    if nota:
+        texto += "\n{}\n".format(nota)
+    texto += "\n{}\n".format(NOME_LOJA)
 
-    cor_titulo = "#5eead4" if confirmada else "#fb7185"
-    titulo = "Arrematação confirmada" if confirmada else "Lote esgotado"
     linhas_html = "".join(
-        '<tr><td style="padding:6px 0;color:#efe9ff;font-size:15px">{}</td>'
-        '<td align="right" style="padding:6px 0;color:#9a92b8;font-size:14px;white-space:nowrap">{}</td></tr>'.format(
-            escape(i["nome"]), escape(_pecas(i["quantidade"])))
+        '<tr><td style="padding:14px 0;border-bottom:1px solid #272240;font-size:15px;color:#efe9ff">{}</td>'
+        '<td align="right" style="padding:14px 0;border-bottom:1px solid #272240;font-size:14px;color:#8d86a8;'
+        'white-space:nowrap">{}</td></tr>'.format(escape(i["nome"]), escape(_pecas(i["quantidade"])))
         for i in itens
     )
+    bloco_nota = (
+        '<div style="margin-top:28px;font-size:14px;line-height:1.5;color:#a9a3c2">{}</div>'.format(escape(nota))
+        if nota else ""
+    )
     html = (
-        '<div style="background:#0b0816;padding:32px 12px;font-family:Georgia,\'Times New Roman\',serif">'
-        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
-        'style="max-width:560px;margin:0 auto;background:#130f24;border-radius:6px">'
-        '<tr><td style="padding:28px 32px 8px;color:#b39dfa;font-size:15px;letter-spacing:.04em">{loja}</td></tr>'
-        '<tr><td style="padding:0 32px;color:{cor};font-size:28px;font-weight:bold">{titulo}</td></tr>'
-        '<tr><td style="padding:6px 32px 18px;color:#9a92b8;font-size:14px;font-family:Arial,sans-serif">'
-        'Arrematação #{pedido}</td></tr>'
-        '<tr><td style="padding:0 32px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
-        'style="font-family:Arial,sans-serif">{linhas}</table></td></tr>'
-        '<tr><td style="padding:18px 32px 6px;border-top:0">'
+        '<div style="background:#0d0a1a;padding:44px 32px;font-family:Arial,Helvetica,sans-serif;color:#efe9ff">'
+        '<div style="max-width:480px;margin:0 auto">'
+        '<div style="font-family:{serifa};font-size:15px;color:#b39dfa">{loja}</div>'
+        '<div style="font-size:13px;color:#8d86a8;margin-top:36px">Arrematação #{pedido}</div>'
+        '<div style="font-family:{serifa};font-size:28px;line-height:1.2;margin:6px 0 26px;color:#efe9ff">{titulo}</div>'
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #272240">{linhas}</table>'
         '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>'
-        '<td style="color:#efe9ff;font-family:Arial,sans-serif;font-size:15px">Total</td>'
-        '<td align="right" style="color:#ffd23f;font-size:26px;font-weight:bold">{total}</td></tr></table></td></tr>'
-        '<tr><td style="padding:14px 32px 28px;color:#9a92b8;font-family:Arial,sans-serif;font-size:14px">{mensagem}</td></tr>'
-        '</table></div>'
-    ).format(loja=escape(NOME_LOJA), cor=cor_titulo, titulo=titulo, pedido=escape(str(pedido)),
-             linhas=linhas_html, total=escape(str(total)), mensagem=escape(mensagem))
+        '<td style="padding:18px 0 0;font-size:14px;color:#8d86a8">Total</td>'
+        '<td align="right" style="padding:18px 0 0;font-family:{serifa};font-size:22px;color:#ffd23f">{total}</td>'
+        '</tr></table>{nota}</div></div>'
+    ).format(serifa=SERIFA, loja=escape(NOME_LOJA), pedido=escape(str(pedido)), titulo=titulo,
+             linhas=linhas_html, total=escape(str(total)), nota=bloco_nota)
     return assunto, texto, html
 
 
