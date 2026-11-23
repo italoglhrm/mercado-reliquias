@@ -132,7 +132,7 @@ s.rotulo(510, 628, "Quando o status vira CONFIRMADO, a barra completa e o aviso 
 s.salvar("d02b-compra-segundo-plano")
 
 # ---------------------------------------------------------------------------------------------- D4 modelo de dados
-s = Svg(1000, 660)
+s = Svg(1000, 580)
 def tabela(x, y, w, nome, chaves, campos, cor=DDB, h=None):
     h = h or (60 + 22 * len(chaves) + 20 * len(campos) + 14)
     s.rect(x, y, w, h, fill="#ffffff", stroke=cor, rx=10, sw=2.5)
@@ -147,7 +147,10 @@ def tabela(x, y, w, nome, chaves, campos, cor=DDB, h=None):
     return h
 tabela(20, 20, 270, "Produtos", ["id  (chave de partição)"], ["nome, obra, descricao", "preco   (número)", "estoque (número)", "imagem  (nome do arquivo no S3)", "ajuste, foco, fundo, brilho"])
 tabela(360, 20, 290, "Carrinhos  (a “bolsa”)", ["usuarioId  (partição)", "produtoId  (ordenação)"], ["quantidade"])
-tabela(690, 20, 290, "Usuarios", ["id  (chave de partição)"], ["nome, email  (dados de exemplo,", "não usados sem login)"], cor=MAIL)
+s.rect(690, 20, 290, 196, fill="#eef2ff", stroke=DDB, rx=12, sw=1.5)
+s.text(706, 50, "Como ler", size=16, peso=700, anchor="start")
+for i, linha in enumerate(["● marca as chaves.", "A chave de partição escolhe", "“em qual gaveta” o item fica.", "A de ordenação organiza os", "itens da mesma gaveta.", "Assim a bolsa de um cliente", "vem inteira numa só consulta."]):
+    s.text(706, 78 + i * 19, linha, size=14.5, anchor="start")
 tabela(20, 330, 460, "Pedidos", ["id  (chave de partição)", "índice por-usuario:  usuarioId + criadoEm"], ["usuarioId, criadoEm", "itens  (lista: nome, preço, quantidade)", "total, motivo", "status: RECEBIDO, PROCESSANDO,", "            CONFIRMADO ou ESGOTADO"])
 tabela(540, 330, 440, "Notificacoes  (os “avisos”)", ["usuarioId  (partição)", "criadoEm  (mais recente primeiro)"], ["pedidoId, tipo", "mensagem  (texto mostrado na tela)"])
 s.seta([(360, 120), (290, 120)], cor=CINZA, tracejada=True)
@@ -156,9 +159,6 @@ s.seta([(150, 330), (150, 222)], cor=CINZA, tracejada=True)
 s.text(162, 285, "o pedido guarda uma cópia dos itens", size=13.5, cor=CINZA, anchor="start")
 s.seta([(540, 450), (480, 450)], cor=CINZA, tracejada=True)
 s.text(510, 438, "pedidoId", size=13.5, peso=700, cor=CINZA)
-s.rect(20, 560, 960, 80, fill="#eef2ff", stroke=DDB, rx=12, sw=1.5)
-s.text(40, 590, "Como ler:  ● marca as chaves. A chave de partição escolhe “em qual gaveta” o item fica; a de ordenação organiza os itens", size=15, anchor="start")
-s.text(40, 614, "da mesma gaveta. Assim a bolsa de um cliente (usuarioId) vem inteira numa só consulta, já ordenada.", size=15, anchor="start")
 s.salvar("d04-modelo-dados")
 
 # ---------------------------------------------------------------------------------------------- D5 reserva atômica
@@ -226,7 +226,7 @@ s.salvar("d08-estados-pedido")
 
 # ---------------------------------------------------------------------------------------------- D10 provisionamento
 s = Svg(1000, 330)
-passos = [("1", "S3", "bucket e imagens", S3), ("2", "DynamoDB", "5 tabelas", DDB), ("3", "Dados", "11 relíquias", DDB), ("4", "SQS e SNS", "fila, DLQ, tópico", SQS),
+passos = [("1", "S3", "bucket e imagens", S3), ("2", "DynamoDB", "4 tabelas", DDB), ("3", "Dados", "11 relíquias", DDB), ("4", "SQS e SNS", "fila, DLQ, tópico", SQS),
           ("5", "Lambdas", "10 funções", LAM), ("6", "Gatilhos", "fila e tópico → Lambda", LAM), ("7", "API Gateway", "rotas → Lambdas", AGW), ("8", "Aquecer", "primeira chamada", CINZA)]
 for i, (n, nome, sub, cor) in enumerate(passos):
     x = 20 + (i % 4) * 245; y = 30 + (i // 4) * 140

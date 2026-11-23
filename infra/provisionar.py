@@ -97,16 +97,8 @@ def carregar_catalogo():
 
 CATALOGO = carregar_catalogo()
 
-USUARIOS = [
-    ("u1", "Emanuel Bruno"),
-    ("u2", "Ítalo Guilherme"),
-    ("u3", "Julia Matias"),
-    ("u4", "Matheus Campos"),
-]
-
 TABELAS = {
     "Produtos": dict(chave=[("id", "S")]),
-    "Usuarios": dict(chave=[("id", "S")]),
     "Carrinhos": dict(chave=[("usuarioId", "S"), ("produtoId", "S")]),
     "Pedidos": dict(
         chave=[("id", "S")],
@@ -253,15 +245,12 @@ def popular_dados(imagens):
     for antigo in produtos.scan()["Items"]:
         if antigo["id"] not in ids:
             produtos.delete_item(Key={"id": antigo["id"]})
-    usuarios = ddb_res.Table("Usuarios")
-    for uid, nome in USUARIOS:
-        usuarios.put_item(Item=dict(id=uid, nome=nome, email="{}@exemplo.com".format(uid)))
     for nome, chaves in (("Carrinhos", ("usuarioId", "produtoId")), ("Pedidos", ("id",)),
                          ("Notificacoes", ("usuarioId", "criadoEm"))):
         tab = ddb_res.Table(nome)
         for item in tab.scan()["Items"]:
             tab.delete_item(Key={k: item[k] for k in chaves})
-    log("{} produtos, {} usuários".format(len(CATALOGO), len(USUARIOS)))
+    log("{} produtos".format(len(CATALOGO)))
 
 
 def criar_mensageria():

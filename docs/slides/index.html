@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mercado de Relíquias | Apresentação</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Mesmo tema do site: paleta Aura Nen, Shippori Mincho nos títulos, Zen Kaku Gothic no texto, lombada à esquerda. */
+:root {
+  --fundo: #0b0816;
+  --pagina: #130f24;
+  --pagina-2: #1c1733;
+  --linha: #2b2548;
+  --texto: #efe9ff;
+  --mudo: #9a92b8;
+  --violeta: #8b5cf6;
+  --violeta-2: #b39dfa;
+  --ciano: #22d3ee;
+  --preco: #ffd23f;
+  --erro: #fb7185;
+  --serif: 'Shippori Mincho', Georgia, 'Times New Roman', serif;
+  --sans: 'Zen Kaku Gothic New', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: ui-monospace, 'Cascadia Mono', Consolas, 'Courier New', monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--fundo); color: var(--texto); font-family: var(--sans); overflow: hidden; }
+
+/* palco fixo de 1920x1080, ajustado à janela */
+#palco { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: center center; transform: translate(-50%, -50%) scale(var(--k, 1)); background: var(--fundo); overflow: hidden; }
+.slide { position: absolute; inset: 0; display: none; grid-template-columns: 112px 1fr; background: var(--fundo); }
+.slide.ativo { display: grid; animation: entra .35s ease; }
+@keyframes entra { from { opacity: 0; } }
+
+.lombada { background: var(--pagina); border-right: 1px solid var(--linha); display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 44px 0; }
+.lombada .marca { writing-mode: vertical-rl; font-family: var(--serif); font-size: 26px; letter-spacing: .35em; color: var(--violeta-2); }
+.lombada .k { writing-mode: vertical-rl; font-family: var(--serif); font-size: 44px; letter-spacing: .1em; color: var(--mudo); }
+
+.conteudo { padding: 60px 96px 64px; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.cab { display: flex; flex-direction: column; gap: 12px; margin-bottom: 28px; }
+.quem { display: flex; align-items: center; gap: 20px; margin: 0; font-size: 24px; color: var(--mudo); }
+.etiqueta { border: 1px solid var(--ciano); color: var(--ciano); border-radius: 3px; padding: 2px 14px; font-size: 22px; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 700; margin: 0; }
+h2 { font-size: 68px; line-height: 1.1; }
+.lede { margin: 0; font-size: 30px; line-height: 1.4; color: var(--mudo); max-width: 1500px; }
+.corpo { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 56px; }
+
+.folha { background: #fff; border-radius: 6px; padding: 20px; display: flex; box-shadow: 0 0 0 1px var(--linha), 0 28px 70px rgba(0, 0, 0, .5); }
+.folha img, .quadro img { display: block; height: auto; max-width: 100%; }
+.quadro { display: flex; border-radius: 4px; overflow: hidden; box-shadow: 0 0 0 1px var(--linha), 0 28px 70px rgba(0, 0, 0, .5); }
+
+code { font-family: var(--mono); font-size: .82em; background: var(--pagina-2); border-radius: 3px; padding: 2px 10px; color: var(--violeta-2); }
+
+/* capa */
+.capa .conteudo { justify-content: center; position: relative; }
+.capa h1 { font-size: 150px; line-height: 1.02; margin: 14px 0 26px; }
+.capa .lede { font-size: 36px; }
+.nomes { list-style: none; display: flex; gap: 64px; margin: 90px 0 0; padding: 0; font-size: 30px; }
+.gigante { position: absolute; right: 60px; top: 50%; transform: translateY(-50%); writing-mode: vertical-rl; white-space: nowrap; font-family: var(--serif); font-size: 400px; line-height: 1; color: var(--violeta); opacity: .1; pointer-events: none; }
+.dica { position: absolute; left: 96px; bottom: 44px; font-size: 22px; color: var(--mudo); }
+
+/* listas de pontos */
+.pontos { list-style: none; margin: 0; padding: 0; display: grid; gap: 40px; }
+.pontos b { display: block; font-family: var(--serif); font-size: 42px; line-height: 1.2; margin-bottom: 8px; }
+.pontos span { font-size: 28px; line-height: 1.45; color: var(--mudo); }
+
+/* cartões de conceito */
+.cartoes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; width: 100%; }
+.cartao { background: var(--pagina); border: 1px solid var(--linha); border-radius: 4px; padding: 44px 40px; display: flex; flex-direction: column; gap: 20px; }
+.cartao h3 { font-size: 50px; }
+.cartao p { margin: 0; font-size: 30px; line-height: 1.45; color: var(--mudo); }
+.cartao .marca-mono { margin-top: auto; font-family: var(--mono); font-size: 26px; color: var(--violeta-2); }
+.amarelo { color: var(--preco); }
+
+/* terminal de comandos */
+.terminal { background: var(--pagina); border: 1px solid var(--linha); border-radius: 4px; padding: 36px 48px; width: 100%; }
+.lin { display: grid; grid-template-columns: 760px 1fr; gap: 24px; align-items: baseline; padding: 14px 0; border-bottom: 1px solid var(--linha); }
+.lin:last-child { border-bottom: 0; }
+.lin code { background: none; padding: 0; font-size: 33px; color: var(--texto); }
+.lin code::before { content: '› '; color: var(--mudo); }
+.lin span { font-size: 28px; color: var(--mudo); }
+
+/* tabelas */
+.painel { background: var(--pagina); border: 1px solid var(--linha); border-radius: 4px; }
+.tabela { border-collapse: collapse; width: 100%; font-size: 30px; }
+.tabela td { padding: 15px 26px; border-bottom: 1px solid var(--linha); }
+.tabela tr:last-child td { border-bottom: 0; }
+.tabela .m { font-family: var(--mono); font-size: 22px; color: var(--mudo); width: 100px; }
+.tabela .r { font-family: var(--mono); font-size: 26px; }
+.tabela .f { font-family: var(--mono); font-size: 26px; color: var(--violeta-2); }
+.tabela .seta { color: var(--mudo); width: 60px; text-align: center; }
+
+/* demonstração */
+.passos { list-style: none; counter-reset: p; margin: 0; padding: 0; display: grid; gap: 34px; }
+.passos li { counter-increment: p; display: grid; grid-template-columns: 84px 1fr; align-items: baseline; font-size: 40px; line-height: 1.35; }
+.passos li::before { content: counter(p); font-family: var(--serif); font-size: 60px; color: var(--ciano); }
+.passos small { display: block; font-size: 26px; color: var(--mudo); margin-top: 4px; }
+.coluna-texto { flex: 1 1 0; min-width: 0; }
+
+/* navegação */
+.num { position: absolute; right: 44px; bottom: 26px; font-size: 22px; color: var(--mudo); font-variant-numeric: tabular-nums; }
+#prog { position: absolute; left: 0; bottom: 0; height: 5px; background: var(--violeta); width: 0; transition: width .3s ease; }
+
+/* visão geral (tecla G) */
+body.grade { overflow: auto; }
+body.grade #palco { position: static; transform: none; width: auto; height: auto; display: flex; flex-wrap: wrap; gap: 24px; padding: 32px; overflow: visible; }
+body.grade .slide { display: grid; position: relative; inset: auto; width: 1920px; height: 1080px; zoom: .2; cursor: pointer; outline: 4px solid var(--linha); animation: none; }
+body.grade .slide.ativo { outline-color: var(--violeta); }
+body.grade .num, body.grade #prog { display: none; }
+
+@media (prefers-reduced-motion: reduce) { .slide.ativo { animation: none; } #prog { transition: none; } }
+</style>
+</head>
+<body>
+<main id="palco">
+
+<!-- 1. Capa -->
+<section class="slide capa" data-k="遺物">
+  <div class="conteudo">
+    <p class="quem">Computação em Nuvem · 2026/2 · Ulbra</p>
+    <h1>Mercado de Relíquias</h1>
+    <p class="lede">Um e-commerce serverless na AWS, rodando no LocalStack</p>
+    <ul class="nomes"><li>Emanuel Bruno</li><li>Matheus Campos</li><li>Ítalo Guilherme</li><li>Julia Matias</li></ul>
+    <span class="gigante" aria-hidden="true">遺物</span>
+    <p class="dica">← → navegam · F tela cheia · G visão geral</p>
+  </div>
+</section>
+
+<!-- 2. O projeto -->
+<section class="slide" data-k="図鑑">
+  <div class="conteudo">
+    <div class="cab"><p class="quem">Resumo · Bruno</p><h2>O projeto</h2></div>
+    <div class="corpo" style="justify-content: space-between">
+      <ul class="pontos" style="width: 700px">
+        <li><b>Loja de relíquias raras de anime</b><span>Acervo, bolsa e arrematação, com peças de trilhões de reais.</span></li>
+        <li><b>Feita só com serviços da AWS</b><span>S3, Lambda, DynamoDB, SQS, SNS e API Gateway.</span></li>
+        <li><b>Sem servidor para administrar</b><span>Roda no LocalStack, que simula a AWS no computador.</span></li>
+      </ul>
+      <div class="quadro"><img src="img/app-acervo.png" width="820" alt="Tela principal da loja, o Acervo"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. Visão geral -->
+<section class="slide" data-k="図鑑">
+  <div class="conteudo">
+    <div class="cab"><p class="quem">Resumo · Bruno</p><h2>Visão geral</h2><p class="lede">Quem conversa com quem. Os números seguem o caminho de um pedido.</p></div>
+    <div class="corpo"><div class="folha"><img src="img/d01-arquitetura.png" width="1100" alt="Diagrama da arquitetura geral"></div></div>
+  </div>
+</section>
+
+<!-- 4. Comandos -->
+<section class="slide" data-k="環境">
+  <div class="conteudo">
+    <div class="cab"><p class="quem">Resumo · Bruno</p><h2>Os comandos do projeto</h2><p class="lede">Poucos comandos levantam tudo no computador.</p></div>
+    <div class="corpo">
+      <div class="terminal">
+        <div class="lin"><code>docker compose up -d</code><span>sobe o LocalStack, a AWS de mentira</span></div>
+        <div class="lin"><code>python infra/provisionar.py</code><span>cria bucket, tabelas, filas, funções e API</span></div>
+        <div class="lin"><code>python infra/provisionar.py --dados</code><span>reinicia o estoque e apaga os pedidos</span></div>
+        <div class="lin"><code>python infra/provisionar.py --aquecer</code><span>acorda as Lambdas antes de mostrar</span></div>
+        <div class="lin"><code>npm run dev</code><span>abre o site em localhost:5173</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5. Ambiente -->
+<section class="slide" data-k="環境">
+  <div class="conteudo">
+    <div class="cab"><p class="quem">Parte 1 · Bruno</p><h2>O ambiente</h2></div>
+    <div class="corpo">
+      <div class="cartoes">
+        <div class="cartao"><h3>Serverless</h3><p>Sem servidor para administrar. A nuvem executa o código só quando alguém pede.</p><span class="marca-mono">paga por execução</span></div>
+        <div class="cartao"><h3>LocalStack</h3><p>Simula a AWS no computador. O código é o mesmo, só muda o endereço.</p><span class="marca-mono">localhost:4566</span></div>
+        <div class="cartao"><h3>Docker</h3><p>Um container para o LocalStack e um para cada função Lambda.</p><span class="marca-mono">1 + até <span class="amarelo">10</span> containers</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 6. Script -->
+<section class="slide" data-k="環境">
+  <div class="conteudo">
+    <div class="cab"><p class="quem">Parte 1 · Bruno</p><h2>Infraestrutura como código</h2><p class="lede">O script <code>infra/provisionar.py</code> monta tudo em <span class="amarelo">8</span> etapas e pode rodar de novo.</p></div>
+    <div class="corpo"><div class="folha"><img src="img/d10-provisionamento.png" width="1500" alt="As 8 etapas do script de criação"></div></div>
+  </div>
+</section>
+
+<!-- 7. Demonstração 1 -->
+<section class="slide" data-k="実演">
+  <div class="conteudo">
+    <div class="cab"><p class="quem">Parte 1 · Bruno <span class="etiqueta">Demonstração</span></p><h2>Agora, no terminal e no navegador</h2></div>
+    <div class="corpo" style="justify-content: flex-start">
+      <ol class="passos">
+        <li><span><code>docker compose ps</code><small>o LocalStack e os containers das Lambdas no ar</small></span></li>
+        <li><span>A saída do <code>provisionar.py</code><small>as 8 etapas criando a infraestrutura</small></span></li>
+        <li><span><code>.../produtos</code> no navegador<small>os dados da loja em JSON</small></span></li>
+        <li><span>O site em <code>localhost:5173</code><small>funcionando</small></span></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- 8. Rotas -->
+<section class="slide" data-k="入口">
+  <div class="conteudo">
+    <div class="cab"><p class="quem">Parte 2 · Matheus</p><h2>A porta de entrada</h2></div>
+    <div class="corpo" style="justify-content: space-between">
+      <ul class="pontos" style="width: 560px">
+        <li><b>API Gateway</b><span>Recebe cada pedido do site e encaminha.</span></li>
+        <li><b>Lambda</b><span>Executa a regra, só quando é chamada.</span></li>
+        <li><b><span class="amarelo">10</span> funções</b><span>Escritas em Python 3.12.</span></li>
+      </ul>
+      <div class="painel" style="width: 1000px">
+        <table class="tabela">
+          <tr><td class="m">GET</td><td class="r">/produtos</td><td class="seta">→</td><td class="f">listar_produtos</td></tr>
+          <tr><td class="m">POST</td><td class="r">/carrinho</td><td class="seta">→</td><td class="f">adicionar_carrinho</td></tr>
+          <tr><td class="m">GET</td><td class="r">/carrinho/{usuarioId}</td><td class="seta">→</td><td class="f">consultar_carrinho</td></tr>
+          <tr><td class="m">POST</td><td class="r">/pedidos</td><td class="seta">→</td><td class="f">criar_pedido</td></tr>
+          <tr><td class="m">GET</td><td class="r">/pedidos</td><td class="seta">→</td><td class="f">listar_pedidos</td></tr>
+          <tr><td class="m">GET</td><td class="r">/pedidos/{id}</td><td class="seta">→</td><td class="f">consultar_pedido</td></tr>
+          <tr><td class="m">GET</td><td class="r">/notificacoes/{usuarioId}</td><td class="seta">→</td><td class="f">listar_notificacoes</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 9. Compra síncrona -->
+<section class="slide" data-k="入口">
+  <div class="conteudo">
+    <div class="cab"><p class="quem">Parte 2 · Matheus</p><h2>A compra, parte síncrona</h2><p class="lede">O cliente arremata e recebe “recebido” na hora.</p></div>
+    <div class="corpo"><div class="folha"><img src="img/d02a-compra-sincrona.png" width="1120" alt="Diagrama da parte síncrona da compra"></div></div>
+  </div>
+</section>
+
+<!-- 10. Demonstração 2 -->
+<section class="slide" data-k="実演">
+  <div class="conteudo">
+    <div class="cab"><p class="quem">Parte 2 · Matheus <span class="etiqueta">Demonstração</span></p><h2>Agora, no site</h2></div>
+    <div class="corpo" style="justify-content: flex-start">
+      <ol class="passos">
+        <li><span>Escolher uma peça no Acervo<small>a ficha mostra preço, estoque e descrição</small></span></li>
+        <li><span><b>Pôr na bolsa</b> e abrir a bolsa<small>cada clique chama o API Gateway e uma Lambda</small></span></li>
+        <li><span>A chamada <code>POST /carrinho</code> na aba Rede<small>tecla F12 do navegador</small></span></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- 11. Dados -->
+<section class="slide" data-k="蔵">
+  <div class="conteudo">
+    <div class="cab"><p class="quem">Parte 3 · Ítalo</p><h2>Os dados no DynamoDB</h2><p class="lede">Quatro tabelas. A bolsa de cada cliente fica junta pela chave <code>usuarioId</code>.</p></div>
+    <div class="corpo"><div class="folha"><img src="img/d04-modelo-dados.png" width="1180" alt="Modelo de dados do DynamoDB"></div></div>
+  </div>
+</section>
+
+<!-- 12. Reserva atômica -->
+<section class="slide" data-k="蔵">
+  <div class="conteudo">
+    <div class="cab"><p class="quem">Parte 3 · Ítalo</p><h2>Reserva atômica do estoque</h2><p class="lede">Verificar e subtrair acontecem juntos. Dois clientes nunca levam a mesma peça.</p></div>
+    <div class="corpo"><div class="folha"><img src="img/d05-reserva-atomica.png" width="1280" alt="Reserva atômica de estoque"></div></div>
+  </div>
+</section>
+
+<!-- 13. Demonstração 3 -->
+<section class="slide" data-k="実演">
+  <div class="conteudo">
+    <div class="cab"><p class="quem">Parte 3 · Ítalo <span class="etiqueta">Demonstração</span></p><h2>Agora, nos dados</h2></div>
+    <div class="corpo" style="justify-content: flex-start">
+      <ol class="passos">
+        <li><span><code>.../produtos</code> no navegador<small>o campo <code>estoque</code> de cada peça</small></span></li>
+        <li><span>Arrematar uma peça com duas unidades<small>recarregar <code>.../produtos</code>: o estoque diminuiu</small></span></li>
+        <li><span>O arquivo <code>catalogo.json</code><small>como um item é descrito</small></span></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- 14. Fila e tópico -->
+<section class="slide" data-k="通知">
+  <div class="conteudo">
+    <div class="cab"><p class="quem">Parte 4 · Julia</p><h2>Fila e tópico</h2><p class="lede">O SQS organiza o processamento. O SNS espalha o aviso.</p></div>
+    <div class="corpo"><div class="folha"><img src="img/d06-mensageria.png" width="1500" alt="Fila SQS com DLQ e tópico SNS"></div></div>
+  </div>
+</section>
+
+<!-- 15. Segundo plano -->
+<section class="slide" data-k="通知">
+  <div class="conteudo">
+    <div class="cab"><p class="quem">Parte 4 · Julia</p><h2>O pedido em segundo plano</h2><p class="lede">O cliente já recebeu “recebido”. O resto acontece depois.</p></div>
+    <div class="corpo"><div class="folha"><img src="img/d02b-compra-segundo-plano.png" width="1000" alt="Parte assíncrona da compra"></div></div>
+  </div>
+</section>
+
+<!-- 16. Estados -->
+<section class="slide" data-k="通知">
+  <div class="conteudo">
+    <div class="cab"><p class="quem">Parte 4 · Julia</p><h2>Os estados do pedido</h2><p class="lede">A barra de quatro etapas na tela acompanha o status.</p></div>
+    <div class="corpo"><div class="folha"><img src="img/d08-estados-pedido.png" width="1500" alt="Estados do pedido"></div></div>
+  </div>
+</section>
+
+<!-- 17. Demonstração 4 -->
+<section class="slide" data-k="実演">
+  <div class="conteudo">
+    <div class="cab"><p class="quem">Parte 4 · Julia <span class="etiqueta">Demonstração</span></p><h2>Agora, o pedido completo</h2></div>
+    <div class="corpo" style="justify-content: space-between">
+      <ol class="passos coluna-texto">
+        <li><span><b>Arrematar</b> e ficar em Arrematações<small>a barra avança: Em fila, Processando, Notificada</small></span></li>
+        <li><span>O aviso ao lado e o aviso flutuante<small>gravados por uma Lambda, vindos do SNS</small></span></li>
+        <li><span>O e-mail chegando na caixa de entrada<small>enviado por outra Lambda, do mesmo tópico</small></span></li>
+      </ol>
+      <div class="quadro" style="flex: 0 0 auto"><img src="img/email-exemplo.png" width="760" alt="Exemplo dos e-mails da loja"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 18. Limitações -->
+<section class="slide" data-k="通知">
+  <div class="conteudo">
+    <div class="cab"><p class="quem">Parte 4 · Julia</p><h2>Limitações e produção</h2><p class="lede">O que o protótipo não faz e o que usaríamos na AWS de verdade.</p></div>
+    <div class="corpo">
+      <div class="painel" style="width: 100%">
+        <table class="tabela">
+          <tr><td>Sem login: o visitante é anônimo</td><td class="seta">→</td><td class="f">Amazon Cognito</td></tr>
+          <tr><td>Sem pagamento</td><td class="seta">→</td><td class="f">integração de pagamento</td></tr>
+          <tr><td>A fila de falhas (DLQ) ninguém observa</td><td class="seta">→</td><td class="f">alarme no CloudWatch</td></tr>
+          <tr><td>O site pergunta de 2 em 2 segundos</td><td class="seta">→</td><td class="f">WebSocket</td></tr>
+          <tr><td>Infraestrutura criada por script próprio</td><td class="seta">→</td><td class="f">CloudFormation ou Terraform</td></tr>
+          <tr><td>LocalStack não é a AWS de verdade</td><td class="seta">→</td><td class="f">validar numa conta real</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 19. Fim -->
+<section class="slide capa" data-k="遺物">
+  <div class="conteudo">
+    <p class="quem">Mercado de Relíquias</p>
+    <h1>Perguntas?</h1>
+    <ul class="nomes"><li>Emanuel Bruno</li><li>Matheus Campos</li><li>Ítalo Guilherme</li><li>Julia Matias</li></ul>
+    <span class="gigante" aria-hidden="true">遺物</span>
+  </div>
+</section>
+
+<div class="num" id="contador"></div>
+<div id="prog"></div>
+</main>
+
+<script>
+(function () {
+  var palco = document.getElementById('palco')
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'))
+  var total = slides.length
+  var atual = 0
+  var contador = document.getElementById('contador')
+  var prog = document.getElementById('prog')
+
+  // lombada de cada slide (marca vertical + kanji da seção)
+  slides.forEach(function (s) {
+    var lombada = document.createElement('div')
+    lombada.className = 'lombada'
+    lombada.innerHTML = '<span class="marca">Mercado de Relíquias</span><span class="k">' + (s.getAttribute('data-k') || '') + '</span>'
+    s.insertBefore(lombada, s.firstChild)
+  })
+
+  function ajustar() {
+    if (document.body.classList.contains('grade')) return
+    palco.style.setProperty('--k', Math.min(window.innerWidth / 1920, window.innerHeight / 1080))
+  }
+
+  function ir(n, gravarHash) {
+    atual = Math.max(0, Math.min(total - 1, n))
+    slides.forEach(function (s, i) { s.classList.toggle('ativo', i === atual) })
+    contador.textContent = (atual + 1) + ' / ' + total
+    prog.style.width = ((atual + 1) / total * 100) + '%'
+    if (gravarHash !== false) { try { history.replaceState(null, '', '#' + (atual + 1)) } catch (e) {} }
+  }
+
+  function alternarGrade(ligar) {
+    var ativa = typeof ligar === 'boolean' ? ligar : !document.body.classList.contains('grade')
+    document.body.classList.toggle('grade', ativa)
+    if (!ativa) ajustar()
+    if (ativa) { var s = slides[atual]; if (s && s.scrollIntoView) s.scrollIntoView({ block: 'center' }) }
+  }
+
+  function telaCheia() {
+    var el = document.documentElement
+    if (document.fullscreenElement) { document.exitFullscreen && document.exitFullscreen() }
+    else if (el.requestFullscreen) { el.requestFullscreen().catch(function () {}) }
+  }
+
+  window.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return
+    var k = e.key
+    if (k === 'ArrowRight' || k === 'PageDown' || k === ' ' || k === 'Enter') { e.preventDefault(); ir(atual + 1) }
+    else if (k === 'ArrowLeft' || k === 'PageUp' || k === 'Backspace') { e.preventDefault(); ir(atual - 1) }
+    else if (k === 'Home') { ir(0) }
+    else if (k === 'End') { ir(total - 1) }
+    else if (k === 'f' || k === 'F') { telaCheia() }
+    else if (k === 'g' || k === 'G') { alternarGrade() }
+    else if (k === 'Escape') { alternarGrade(false) }
+  })
+
+  palco.addEventListener('click', function (e) {
+    if (document.body.classList.contains('grade')) {
+      var alvo = e.target.closest ? e.target.closest('.slide') : null
+      if (alvo) { ir(slides.indexOf(alvo)); alternarGrade(false) }
+      return
+    }
+    if (e.clientX < window.innerWidth * 0.25) ir(atual - 1)
+    else ir(atual + 1)
+  })
+
+  window.addEventListener('resize', ajustar)
+  window.addEventListener('hashchange', function () {
+    var n = parseInt(location.hash.slice(1), 10)
+    if (location.hash === '#grade') alternarGrade(true)
+    else if (n) ir(n - 1, false)
+  })
+
+  ajustar()
+  var inicial = parseInt(location.hash.slice(1), 10)
+  ir(inicial ? inicial - 1 : 0, false)
+  if (location.hash === '#grade') alternarGrade(true)
+})()
+</script>
+</body>
+</html>

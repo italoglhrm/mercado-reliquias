@@ -175,7 +175,7 @@ add(
   tabela(['O que foi pedido', 'Onde está no nosso projeto'], [
     ['**S3**, armazenamento de objetos', 'Guarda as imagens das peças (bucket `ecommerce-anime-imagens`). Parte 3.'],
     ['**Lambda**, funções serverless', '10 funções em Python com as regras da loja. Parte 2.'],
-    ['**DynamoDB**, banco NoSQL', '5 tabelas: produtos, bolsas, pedidos, avisos e usuários. Parte 3.'],
+    ['**DynamoDB**, banco NoSQL', '4 tabelas: produtos, bolsas, pedidos e avisos. Parte 3.'],
     ['**SQS e SNS**, mensageria', 'Fila de pedidos (SQS) e tópico de avisos (SNS). Parte 4.'],
     ['**API Gateway**', 'Porta de entrada da API REST usada pelo site. Parte 2.'],
     ['Explicar **como as partes se comunicam**', 'Tabela de comunicação (Anexo A) e fluxo completo (Partes 2 e 4).'],
@@ -404,7 +404,7 @@ add(
   caixa('analogia', 'Diferença para um banco SQL', ['No SQL desenhamos as tabelas e depois juntamos tudo com consultas. No DynamoDB fazemos o contrário: **pensamos primeiro nas perguntas que o sistema fará** (por exemplo, “quais itens estão na bolsa deste cliente?”) e montamos as chaves para respondê-las rápido. Não existe JOIN.']),
   espaco(),
   h2('As tabelas da loja'),
-  ...figura('d04-modelo-dados.png', 'As cinco tabelas, suas chaves e como se relacionam.'),
+  ...figura('d04-modelo-dados.png', 'As quatro tabelas, suas chaves e como se relacionam.'),
   p('Um produto, como fica guardado:'),
   codigo(`{
   "id": "esferas-do-dragao",
@@ -467,7 +467,7 @@ add(
   espaco(),
   caixa('roteiro', 'O que dizer', [
     '“Usamos o DynamoDB porque a loja faz poucas perguntas bem definidas, e cada uma é rápida com a chave certa.”',
-    '“São cinco tabelas. A bolsa de cada cliente fica agrupada pela chave de partição `usuarioId`, então vem inteira em uma consulta.”',
+    '“São quatro tabelas. A bolsa de cada cliente fica agrupada pela chave de partição `usuarioId`, então vem inteira em uma consulta.”',
     '“Como as relíquias são únicas, usamos uma transação condicional: a verificação do estoque e a subtração acontecem juntas. Dois clientes nunca levam a mesma peça.”',
     '“As imagens ficam no S3 e o banco guarda só o nome do arquivo.”',
   ]),
