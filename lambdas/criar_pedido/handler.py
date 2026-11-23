@@ -71,8 +71,6 @@ def handler(evento, contexto):
     }
     if motivo:
         pedido["motivo"] = motivo
-    if usuario.get("email"):
-        pedido["email"] = usuario["email"]  # usado na notificação por e-mail
     tabela("Pedidos").put_item(Item=pedido)
 
     # Esvazia o carrinho somente se o estoque foi reservado

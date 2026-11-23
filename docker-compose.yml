@@ -1,6 +1,7 @@
 services:
   localstack:
-    image: localstack/localstack:latest
+    # Versão fixada (LocalStack 2026.10.8) para o ambiente ser reproduzível em outra máquina.
+    image: localstack/localstack@sha256:be800da7b2f20deeebb1a4fef113ff4fc7fa28871cac4de5036a1ac69e22b6dc
     container_name: ecommerce-anime-localstack
     ports:
       - "127.0.0.1:4566:4566"

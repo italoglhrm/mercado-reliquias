@@ -120,7 +120,7 @@ ROTAS = [
     ("consultar_pedido", "GET", "/pedidos/{id}"),
     ("listar_notificacoes", "GET", "/notificacoes/{usuarioId}"),
 ]
-LAMBDAS = [r[0] for r in ROTAS] + ["processar_pedido", "registrar_notificacao"]
+LAMBDAS = [r[0] for r in ROTAS] + ["processar_pedido", "registrar_notificacao", "enviar_email"]
 
 
 # --------------------------------------------------------------------------- etapas
@@ -299,16 +299,18 @@ def empacotar(nome):
     return buf.getvalue()
 
 
-def criar_lambdas(ambiente):
+def criar_lambdas(ambiente, por_funcao=None):
     print("[5] Lambda: {} funções (Python 3.12)".format(len(LAMBDAS)))
     criar_papel()
     arns = {}
+    por_funcao = por_funcao or {}
     for nome in LAMBDAS:
         codigo = empacotar(nome)
+        variaveis = {**ambiente, **por_funcao.get(nome, {})}
         try:
             lam.create_function(
                 FunctionName=nome, Runtime="python3.12", Role=PAPEL_ARN, Handler="handler.handler",
-                Code={"ZipFile": codigo}, Timeout=30, Environment={"Variables": ambiente},
+                Code={"ZipFile": codigo}, Timeout=30, Environment={"Variables": variaveis},
             )
             acao = "criada"
         except ClientError as erro:
@@ -316,7 +318,7 @@ def criar_lambdas(ambiente):
                 raise
             lam.update_function_code(FunctionName=nome, ZipFile=codigo)
             lam.get_waiter("function_updated_v2").wait(FunctionName=nome)
-            lam.update_function_configuration(FunctionName=nome, Environment={"Variables": ambiente}, Timeout=30)
+            lam.update_function_configuration(FunctionName=nome, Environment={"Variables": variaveis}, Timeout=30)
             acao = "atualizada"
         lam.get_waiter("function_active_v2").wait(FunctionName=nome)
         arns[nome] = lam.get_function(FunctionName=nome)["Configuration"]["FunctionArn"]
@@ -325,24 +327,26 @@ def criar_lambdas(ambiente):
 
 
 def ligar_gatilhos(arns, fila_arn, topico_arn):
-    print("[6] Gatilhos: SQS -> processar_pedido | SNS -> registrar_notificacao (+ e-mail)")
+    print("[6] Gatilhos: SQS -> processar_pedido | SNS -> registrar_notificacao e enviar_email")
     ja = lam.list_event_source_mappings(FunctionName="processar_pedido")["EventSourceMappings"]
     if not any(m["EventSourceArn"] == fila_arn for m in ja):
         lam.create_event_source_mapping(
             EventSourceArn=fila_arn, FunctionName="processar_pedido", BatchSize=1, Enabled=True
         )
-    sns.subscribe(TopicArn=topico_arn, Protocol="lambda", Endpoint=arns["registrar_notificacao"])
-    try:
-        lam.add_permission(
-            FunctionName="registrar_notificacao", StatementId="sns-invoke",
-            Action="lambda:InvokeFunction", Principal="sns.amazonaws.com", SourceArn=topico_arn,
-        )
-    except ClientError as erro:
-        if erro.response["Error"]["Code"] != "ResourceConflictException":
-            raise
-    # Assinatura de e-mail (no LocalStack o envio real não acontece; fica registrada no log)
-    sns.subscribe(TopicArn=topico_arn, Protocol="email",
-                  Endpoint=os.environ.get("EMAIL_DESTINO", "cliente@exemplo.com"))
+    for assinante in ("registrar_notificacao", "enviar_email"):
+        sns.subscribe(TopicArn=topico_arn, Protocol="lambda", Endpoint=arns[assinante])
+        try:
+            lam.add_permission(
+                FunctionName=assinante, StatementId="sns-invoke",
+                Action="lambda:InvokeFunction", Principal="sns.amazonaws.com", SourceArn=topico_arn,
+            )
+        except ClientError as erro:
+            if erro.response["Error"]["Code"] != "ResourceConflictException":
+                raise
+    # O LocalStack não entrega e-mail pela assinatura "email" do SNS; removemos a antiga (fictícia).
+    for sub in sns.list_subscriptions_by_topic(TopicArn=topico_arn)["Subscriptions"]:
+        if sub["Protocol"] == "email" and sub["SubscriptionArn"].startswith("arn:"):
+            sns.unsubscribe(SubscriptionArn=sub["SubscriptionArn"])
 
 
 def criar_api(arns):
@@ -387,7 +391,7 @@ def criar_api(arns):
                 raise
         log("{:5s} {:28s} -> {}".format(metodo, caminho, nome))
     apigw.create_deployment(restApiId=api_id, stageName="dev")
-    return "{}/restapis/{}/dev/_user_request_".format(ENDPOINT, api_id)
+    return "{}/_aws/execute-api/{}/dev".format(ENDPOINT, api_id)
 
 
 def aquecer():
@@ -395,7 +399,7 @@ def aquecer():
     assim o primeiro visitante da loja não encontra o catálogo vazio."""
     print("[8] Aquecendo as Lambdas (primeira execução é lenta)")
     for nome in LAMBDAS:
-        corpo = {"Records": []} if nome in ("processar_pedido", "registrar_notificacao") else {"httpMethod": "OPTIONS"}
+        corpo = {"Records": []} if nome in ("processar_pedido", "registrar_notificacao", "enviar_email") else {"httpMethod": "OPTIONS"}
         inicio = time.time()
         lam.invoke(FunctionName=nome, Payload=json.dumps(corpo).encode("utf-8"))
         log("{} ({:.1f}s)".format(nome, time.time() - inicio))
@@ -424,7 +428,14 @@ def main():
         "S3_URL_PUBLICA": ENDPOINT,
         "ATRASO_DEMO_S": os.environ.get("ATRASO_DEMO_S", "3"),
     }
-    arns = criar_lambdas(ambiente)
+    # E-mail real (opcional): variáveis SMTP_* e EMAIL_DESTINO do arquivo .env, entregues só à Lambda enviar_email
+    cfg_env = {**ler_env(RAIZ / ".env"), **{k: v for k, v in os.environ.items() if k.startswith("SMTP_") or k == "EMAIL_DESTINO"}}
+    smtp = {k: cfg_env[k] for k in ("SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASSWORD", "EMAIL_DESTINO") if cfg_env.get(k)}
+    if all(k in smtp for k in ("SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD", "EMAIL_DESTINO")):
+        print("[i] E-mail real: ATIVO (SMTP configurado no .env)")
+    else:
+        print("[i] E-mail real: desligado (faltam SMTP_* / EMAIL_DESTINO no .env). Os avisos na tela funcionam normalmente.")
+    arns = criar_lambdas(ambiente, {"enviar_email": smtp})
     ligar_gatilhos(arns, fila_arn, topico_arn)
     url_api = criar_api(arns)
     aquecer()

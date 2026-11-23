@@ -15,12 +15,14 @@ ATRASO_DEMO_S = float(os.environ.get("ATRASO_DEMO_S", "3"))
 
 
 def _brl(valor):
-    """Valores a partir de 1 milhão saem abreviados (R$ 4,2 bi, R$ 780 mi); abaixo disso, completos (R$ 650.000,00)."""
+    """Valores a partir de 1 milhão saem abreviados (R$ 780 mi, R$ 4,2 bi, R$ 84 tri); abaixo disso, completos."""
     v = float(valor)
 
     def casas(x):
         return "{:.2f}".format(x).rstrip("0").rstrip(".").replace(".", ",")
 
+    if v >= 1e12:
+        return "R$ " + casas(v / 1e12) + " tri"
     if v >= 1e9:
         return "R$ " + casas(v / 1e9) + " bi"
     if v >= 1e6:
@@ -36,7 +38,8 @@ def _publicar(pedido, tipo, mensagem):
             {
                 "pedidoId": pedido["id"],
                 "usuarioId": pedido["usuarioId"],
-                "email": pedido.get("email"),
+                "itens": [{"nome": i["nome"], "quantidade": int(i["quantidade"])} for i in pedido["itens"]],
+                "total": _brl(pedido["total"]),
                 "tipo": tipo,
                 "mensagem": mensagem,
             },

@@ -19,11 +19,12 @@ export function obterVisitanteId() {
 export const brl = (v) =>
   Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 
-// Valores a partir de 1 milhão saem abreviados (R$ 4,2 bi, R$ 780 mi); abaixo disso, completos.
+// Valores a partir de 1 milhão saem abreviados (R$ 780 mi, R$ 4,2 bi, R$ 84 tri); abaixo disso, completos.
 // O valor completo continua disponível com brl() (usado na ficha da peça).
 export function brlAbrev(v) {
   const n = Number(v)
   const casas = (x) => x.toLocaleString('pt-BR', { maximumFractionDigits: 2 })
+  if (n >= 1e12) return `R$ ${casas(n / 1e12)} tri`
   if (n >= 1e9) return `R$ ${casas(n / 1e9)} bi`
   if (n >= 1e6) return `R$ ${casas(n / 1e6)} mi`
   return brl(n)
@@ -34,8 +35,8 @@ export const hora = (iso) =>
 
 // Selo derivado do preço (só visual)
 export function selo(preco) {
-  if (preco >= 3e9) return { nome: 'Lendário', classe: 'l' }
-  if (preco >= 5e8) return { nome: 'Épico', classe: 'e' }
+  if (preco >= 3e13) return { nome: 'Lendário', classe: 'l' }
+  if (preco >= 5e12) return { nome: 'Épico', classe: 'e' }
   return { nome: 'Raro', classe: 'r' }
 }
 

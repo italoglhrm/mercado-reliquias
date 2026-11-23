@@ -32,7 +32,7 @@ Antes de apresentar (ou depois de ~10 min parado, quando o LocalStack desliga as
 ## Catálogo e imagens
 
 Os itens ficam em `assets/produtos/catalogo.json`. Cada item tem `id`, `nome`, `obra`, `descricao`, `preco` (em reais,
-número inteiro, ex.: `4200000000`), `estoque` e, opcionalmente, `kanji` e `cores` (arte provisória) e o enquadramento da imagem:
+número inteiro, ex.: `84000000000000`), `estoque` e, opcionalmente, `kanji` e `cores` (arte provisória) e o enquadramento da imagem:
 `ajuste` (`cover` corta para preencher o slot; `contain` mostra a imagem inteira), `foco` (ponto de interesse do corte, ex.: `"50% 40%"`)
 e `fundo` (cor atrás da imagem, ex.: `"#ffffff"` para fotos com fundo branco).
 `brilho` (cor do brilho em volta de imagens com fundo transparente, ex.: `"#c4b5fd"`; ajuda peças escuras a aparecerem no fundo escuro).
@@ -41,8 +41,18 @@ e `fundo` (cor atrás da imagem, ex.: `"#ffffff"` para fotos com fundo branco).
   ou `.webp`). Recomendado: 1000×800 px ou maior, no máximo ~1 MB. Sem imagem, a loja usa um degradê com kanji.
 - **Aplicar mudanças** (itens, preços, estoque, imagens): `.\.venv\Scripts\python infra\provisionar.py --dados`.
   Itens removidos do JSON saem do acervo.
-- **Preços na tela:** a partir de 1 milhão aparecem abreviados (`R$ 780 mi`, `R$ 4,2 bi`); o valor completo aparece na
+- **Preços na tela:** a partir de 1 milhão aparecem abreviados (`R$ 780 mi`, `R$ 4,2 bi`, `R$ 84 tri`); o valor completo aparece na
   ficha da peça e ao passar o mouse sobre o preço. Os valores são fictícios.
+
+## Avisos e e-mail
+
+Quando um pedido é processado, a Lambda consumidora publica no tópico SNS e duas Lambdas recebem a mensagem:
+`registrar_notificacao` grava o aviso mostrado na tela e `enviar_email` envia o e-mail (opcional).
+
+Para ligar o e-mail real, preencha no `.env` (que não vai para o git) `SMTP_USER`, `SMTP_PASSWORD` (senha de app do
+Gmail) e `EMAIL_DESTINO`, e rode `provisionar.py` de novo. As credenciais chegam só à Lambda `enviar_email`. Sem essas
+variáveis o e-mail fica desligado e o restante funciona normalmente. O LocalStack não entrega e-mail pela assinatura
+`email` do SNS, por isso o envio é feito por SMTP dentro da Lambda.
 
 ## Rotas da API
 
