@@ -321,26 +321,7 @@ body.grade .num, body.grade #prog { display: none; }
   </div>
 </section>
 
-<!-- 18. Limitações -->
-<section class="slide" data-k="通知">
-  <div class="conteudo">
-    <div class="cab"><p class="quem">Parte 4 · Julia</p><h2>Limitações e produção</h2><p class="lede">O que o protótipo não faz e o que usaríamos na AWS de verdade.</p></div>
-    <div class="corpo">
-      <div class="painel" style="width: 100%">
-        <table class="tabela">
-          <tr><td>Sem login: o visitante é anônimo</td><td class="seta">→</td><td class="f">Amazon Cognito</td></tr>
-          <tr><td>Sem pagamento</td><td class="seta">→</td><td class="f">integração de pagamento</td></tr>
-          <tr><td>A fila de falhas (DLQ) ninguém observa</td><td class="seta">→</td><td class="f">alarme no CloudWatch</td></tr>
-          <tr><td>O site pergunta de 2 em 2 segundos</td><td class="seta">→</td><td class="f">WebSocket</td></tr>
-          <tr><td>Infraestrutura criada por script próprio</td><td class="seta">→</td><td class="f">CloudFormation ou Terraform</td></tr>
-          <tr><td>LocalStack não é a AWS de verdade</td><td class="seta">→</td><td class="f">validar numa conta real</td></tr>
-        </table>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- 19. Fim -->
+<!-- 18. Fim -->
 <section class="slide capa" data-k="遺物">
   <div class="conteudo">
     <p class="quem">Mercado de Relíquias</p>
