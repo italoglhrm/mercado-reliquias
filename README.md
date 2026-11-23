@@ -42,7 +42,7 @@ número inteiro, ex.: `84000000000000`), `estoque` e, opcionalmente, `kanji` e `
 e `fundo` (cor atrás da imagem, ex.: `"#ffffff"` para fotos com fundo branco).
 `brilho` (cor do brilho em volta de imagens com fundo transparente, ex.: `"#c4b5fd"`; ajuda peças escuras a aparecerem no fundo escuro).
 
-- **Imagem de cada item:** salve em `assets/produtos/` com o `id` do item como nome (`pedra-filosofal.png`, `.jpg`
+- **Imagem de cada item:** salve em `assets/produtos/` com o `id` do item como nome (`esferas-do-dragao.png`, `.jpg`
   ou `.webp`). Recomendado: 1000×800 px ou maior, no máximo ~1 MB. Sem imagem, a loja usa um degradê com kanji.
 - **Aplicar mudanças** (itens, preços, estoque, imagens): `.\.venv\Scripts\python infra\provisionar.py --dados`.
   Itens removidos do JSON saem do acervo.
@@ -90,5 +90,5 @@ Imagens dos produtos ficam no **S3** (`ecommerce-anime-imagens`); o DynamoDB gua
 ## Demo sugerida (disputa pelo último item)
 
 Não há login: cada aba do navegador é um visitante anônimo, com bolsa e arrematações próprias. Abra a loja em duas
-abas, ponha a **Pedra Filosofal** (estoque 1) na bolsa nas duas e arremate quase ao mesmo tempo: uma arrematação vira
+abas, ponha a **Wado Ichimonji do Zoro** (estoque 1) na bolsa nas duas e arremate quase ao mesmo tempo: uma arrematação vira
 `CONFIRMADO` e a outra `ESGOTADO`, com aviso em tela. Antes de repetir a demo, rode `provisionar.py --dados`.

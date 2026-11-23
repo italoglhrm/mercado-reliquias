@@ -163,9 +163,9 @@ s.salvar("d04-modelo-dados")
 
 # ---------------------------------------------------------------------------------------------- D5 reserva atômica
 s = Svg(1000, 560)
-s.caixa(20, 20, 200, 70, NAV, "Cliente A", ["quer a Pedra Filosofal"])
+s.caixa(20, 20, 200, 70, NAV, "Cliente A", ["quer o Dedo de Sukuna"])
 s.caixa(780, 20, 200, 70, NAV, "Cliente B", ["quer a mesma peça"])
-s.caixa(360, 20, 280, 90, DDB, "DynamoDB: Produtos", ["Pedra Filosofal", "estoque = 1"])
+s.caixa(360, 20, 280, 90, DDB, "DynamoDB: Produtos", ["Dedo de Sukuna", "estoque = 1 (última unidade)"])
 s.o.append('<line x1="120" y1="90" x2="120" y2="520" stroke="#94a3b8" stroke-width="2" stroke-dasharray="6 6"/>')
 s.o.append('<line x1="880" y1="90" x2="880" y2="520" stroke="#94a3b8" stroke-width="2" stroke-dasharray="6 6"/>')
 s.o.append('<line x1="500" y1="110" x2="500" y2="520" stroke="#94a3b8" stroke-width="2" stroke-dasharray="6 6"/>')
@@ -183,7 +183,7 @@ s.rotulo(500, 400, "condição falsa: estoque já é 0", tam=15, cor=VERM, peso=
 s.rotulo(500, 420, "(nada é alterado)", tam=13.5, cor=VERM)
 s.seta([(500, 470), (880, 470)], cor=VERM, marcador="setar"); s.num(4, 518, 470, cor=VERM)
 s.rotulo(690, 456, "pedido ESGOTADO + aviso", tam=15, cor=VERM, peso=700)
-s.rotulo(500, 520, "Mesmo que A e B cliquem no mesmo milissegundo, só um recebe a peça única.", tam=16, peso=700)
+s.rotulo(500, 520, "Mesmo que A e B cliquem no mesmo milissegundo, só um recebe a última unidade.", tam=16, peso=700)
 s.salvar("d05-reserva-atomica")
 
 # ---------------------------------------------------------------------------------------------- D6 mensageria
