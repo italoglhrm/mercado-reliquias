@@ -66,11 +66,11 @@ variáveis o e-mail fica desligado e o restante funciona normalmente. O LocalSta
 |---|---|---|
 | GET | `/produtos` | listar_produtos |
 | POST | `/carrinho` | adicionar_carrinho |
-| GET | `/carrinho/{usuarioId}` | consultar_carrinho |
+| GET | `/carrinho/{visitanteId}` | consultar_carrinho |
 | POST | `/pedidos` | criar_pedido |
-| GET | `/pedidos?usuarioId=` | listar_pedidos |
+| GET | `/pedidos?visitanteId=` | listar_pedidos |
 | GET | `/pedidos/{id}` | consultar_pedido |
-| GET | `/notificacoes/{usuarioId}` | listar_notificacoes |
+| GET | `/notificacoes/{visitanteId}` | listar_notificacoes |
 
 Além das rotas: `processar_pedido` (consome a fila SQS) e `registrar_notificacao` (assina o tópico SNS).
 

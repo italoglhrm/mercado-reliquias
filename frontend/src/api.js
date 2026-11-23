@@ -13,11 +13,11 @@ async function chamar(caminho, opcoes = {}) {
 
 export const api = {
   produtos: () => chamar('/produtos'),
-  carrinho: (usuarioId) => chamar(`/carrinho/${usuarioId}`),
-  adicionar: (usuarioId, produtoId, quantidade = 1) =>
-    chamar('/carrinho', { method: 'POST', body: JSON.stringify({ usuarioId, produtoId, quantidade }) }),
-  finalizar: (usuarioId) =>
-    chamar('/pedidos', { method: 'POST', body: JSON.stringify({ usuarioId }) }),
-  pedidos: (usuarioId) => chamar(`/pedidos?usuarioId=${usuarioId}`),
-  notificacoes: (usuarioId) => chamar(`/notificacoes/${usuarioId}`),
+  carrinho: (visitanteId) => chamar(`/carrinho/${visitanteId}`),
+  adicionar: (visitanteId, produtoId, quantidade = 1) =>
+    chamar('/carrinho', { method: 'POST', body: JSON.stringify({ visitanteId, produtoId, quantidade }) }),
+  finalizar: (visitanteId) =>
+    chamar('/pedidos', { method: 'POST', body: JSON.stringify({ visitanteId }) }),
+  pedidos: (visitanteId) => chamar(`/pedidos?visitanteId=${visitanteId}`),
+  notificacoes: (visitanteId) => chamar(`/notificacoes/${visitanteId}`),
 }

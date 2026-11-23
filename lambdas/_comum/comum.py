@@ -95,9 +95,9 @@ def api(funcao):
     return interna
 
 
-# --------------------------------------------------------------------------- usuário
-def usuario_logado(evento, informado=None):
-    """Sem login: o frontend escolhe um cliente fictício e informa o usuarioId."""
+# --------------------------------------------------------------------------- visitante
+def identificar_visitante(evento, informado=None):
+    """Sem login: cada aba do navegador é um visitante anônimo e informa o próprio visitanteId."""
     if not informado:
-        raise ErroHttp(400, "usuarioId é obrigatório.")
+        raise ErroHttp(400, "visitanteId é obrigatório.")
     return {"id": informado, "email": None}

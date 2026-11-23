@@ -219,11 +219,11 @@ body.grade .num, body.grade #prog { display: none; }
         <table class="tabela">
           <tr><td class="m">GET</td><td class="r">/produtos</td><td class="seta">→</td><td class="f">listar_produtos</td></tr>
           <tr><td class="m">POST</td><td class="r">/carrinho</td><td class="seta">→</td><td class="f">adicionar_carrinho</td></tr>
-          <tr><td class="m">GET</td><td class="r">/carrinho/{usuarioId}</td><td class="seta">→</td><td class="f">consultar_carrinho</td></tr>
+          <tr><td class="m">GET</td><td class="r">/carrinho/{visitanteId}</td><td class="seta">→</td><td class="f">consultar_carrinho</td></tr>
           <tr><td class="m">POST</td><td class="r">/pedidos</td><td class="seta">→</td><td class="f">criar_pedido</td></tr>
           <tr><td class="m">GET</td><td class="r">/pedidos</td><td class="seta">→</td><td class="f">listar_pedidos</td></tr>
           <tr><td class="m">GET</td><td class="r">/pedidos/{id}</td><td class="seta">→</td><td class="f">consultar_pedido</td></tr>
-          <tr><td class="m">GET</td><td class="r">/notificacoes/{usuarioId}</td><td class="seta">→</td><td class="f">listar_notificacoes</td></tr>
+          <tr><td class="m">GET</td><td class="r">/notificacoes/{visitanteId}</td><td class="seta">→</td><td class="f">listar_notificacoes</td></tr>
         </table>
       </div>
     </div>
@@ -255,7 +255,7 @@ body.grade .num, body.grade #prog { display: none; }
 <!-- 11. Dados -->
 <section class="slide" data-k="蔵">
   <div class="conteudo">
-    <div class="cab"><p class="quem">Parte 3 · Ítalo</p><h2>Os dados no DynamoDB</h2><p class="lede">Quatro tabelas. A bolsa de cada cliente fica junta pela chave <code>usuarioId</code>.</p></div>
+    <div class="cab"><p class="quem">Parte 3 · Ítalo</p><h2>Os dados no DynamoDB</h2><p class="lede">Quatro tabelas, cada uma com a sua chave de partição.</p></div>
     <div class="corpo"><div class="folha"><img src="img/d04-modelo-dados.png" width="1180" alt="Modelo de dados do DynamoDB"></div></div>
   </div>
 </section>

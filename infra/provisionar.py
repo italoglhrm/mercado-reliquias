@@ -99,23 +99,23 @@ CATALOGO = carregar_catalogo()
 
 TABELAS = {
     "Produtos": dict(chave=[("id", "S")]),
-    "Carrinhos": dict(chave=[("usuarioId", "S"), ("produtoId", "S")]),
+    "Carrinhos": dict(chave=[("visitanteId", "S"), ("produtoId", "S")]),
     "Pedidos": dict(
         chave=[("id", "S")],
-        gsi=dict(nome="por-usuario", chave=[("usuarioId", "S"), ("criadoEm", "S")]),
+        gsi=dict(nome="por-visitante", chave=[("visitanteId", "S"), ("criadoEm", "S")]),
     ),
-    "Notificacoes": dict(chave=[("usuarioId", "S"), ("criadoEm", "S")]),
+    "Notificacoes": dict(chave=[("visitanteId", "S"), ("criadoEm", "S")]),
 }
 
 # nome da Lambda -> (método, caminho). processar_pedido e registrar_notificacao não têm rota (SQS/SNS).
 ROTAS = [
     ("listar_produtos", "GET", "/produtos"),
     ("adicionar_carrinho", "POST", "/carrinho"),
-    ("consultar_carrinho", "GET", "/carrinho/{usuarioId}"),
+    ("consultar_carrinho", "GET", "/carrinho/{visitanteId}"),
     ("criar_pedido", "POST", "/pedidos"),
     ("listar_pedidos", "GET", "/pedidos"),
     ("consultar_pedido", "GET", "/pedidos/{id}"),
-    ("listar_notificacoes", "GET", "/notificacoes/{usuarioId}"),
+    ("listar_notificacoes", "GET", "/notificacoes/{visitanteId}"),
 ]
 LAMBDAS = [r[0] for r in ROTAS] + ["processar_pedido", "registrar_notificacao", "enviar_email"]
 
@@ -200,8 +200,17 @@ def criar_tabelas():
     existentes = set(ddb.list_tables()["TableNames"])
     for nome, cfg in TABELAS.items():
         if nome in existentes:
-            log(nome + " (já existe)")
-            continue
+            atual = ddb.describe_table(TableName=nome)["Table"]
+            chaves_atuais = [k["AttributeName"] for k in atual["KeySchema"]]
+            indices_atuais = {g["IndexName"] for g in atual.get("GlobalSecondaryIndexes", [])}
+            indices_esperados = {cfg["gsi"]["nome"]} if cfg.get("gsi") else set()
+            if chaves_atuais == [n for n, _t in cfg["chave"]] and indices_atuais == indices_esperados:
+                log(nome + " (já existe)")
+                continue
+            # estrutura antiga (ex.: chave renomeada): apaga e recria, as tabelas só guardam dados de demonstração
+            ddb.delete_table(TableName=nome)
+            ddb.get_waiter("table_not_exists").wait(TableName=nome)
+            log(nome + " (estrutura antiga, recriando)")
         atributos = {n: t for n, t in cfg["chave"]}
         gsi = cfg.get("gsi")
         if gsi:
@@ -245,8 +254,8 @@ def popular_dados(imagens):
     for antigo in produtos.scan()["Items"]:
         if antigo["id"] not in ids:
             produtos.delete_item(Key={"id": antigo["id"]})
-    for nome, chaves in (("Carrinhos", ("usuarioId", "produtoId")), ("Pedidos", ("id",)),
-                         ("Notificacoes", ("usuarioId", "criadoEm"))):
+    for nome, chaves in (("Carrinhos", ("visitanteId", "produtoId")), ("Pedidos", ("id",)),
+                         ("Notificacoes", ("visitanteId", "criadoEm"))):
         tab = ddb_res.Table(nome)
         for item in tab.scan()["Items"]:
             tab.delete_item(Key={k: item[k] for k in chaves})

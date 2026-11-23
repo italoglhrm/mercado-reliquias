@@ -1,16 +1,16 @@
 from boto3.dynamodb.conditions import Key
 
-from comum import ErroHttp, api, resposta, tabela, url_imagem, usuario_logado
+from comum import ErroHttp, api, resposta, tabela, url_imagem, identificar_visitante
 
 
 @api
 def handler(evento, contexto):
-    informado = (evento.get("pathParameters") or {}).get("usuarioId")
+    informado = (evento.get("pathParameters") or {}).get("visitanteId")
     if not informado:
-        raise ErroHttp(400, "usuarioId é obrigatório.")
-    usuario_id = usuario_logado(evento, informado)["id"]
+        raise ErroHttp(400, "visitanteId é obrigatório.")
+    visitante_id = identificar_visitante(evento, informado)["id"]
 
-    linhas = tabela("Carrinhos").query(KeyConditionExpression=Key("usuarioId").eq(usuario_id))["Items"]
+    linhas = tabela("Carrinhos").query(KeyConditionExpression=Key("visitanteId").eq(visitante_id))["Items"]
     produtos = tabela("Produtos")
 
     itens = []
@@ -32,4 +32,4 @@ def handler(evento, contexto):
                 "imagemUrl": url_imagem(produto),
             }
         )
-    return resposta(200, {"usuarioId": usuario_id, "itens": itens, "total": total})
+    return resposta(200, {"visitanteId": visitante_id, "itens": itens, "total": total})

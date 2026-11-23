@@ -5,16 +5,16 @@ from datetime import datetime, timezone
 
 from boto3.dynamodb.conditions import Key
 
-from comum import ErroHttp, api, cliente, corpo_json, resposta, tabela, usuario_logado
+from comum import ErroHttp, api, cliente, corpo_json, resposta, tabela, identificar_visitante
 
 
 @api
 def handler(evento, contexto):
-    usuario = usuario_logado(evento, corpo_json(evento).get("usuarioId"))
-    usuario_id = usuario["id"]
+    visitante = identificar_visitante(evento, corpo_json(evento).get("visitanteId"))
+    visitante_id = visitante["id"]
 
     # 1. Recupera os itens do carrinho
-    carrinho = tabela("Carrinhos").query(KeyConditionExpression=Key("usuarioId").eq(usuario_id))["Items"]
+    carrinho = tabela("Carrinhos").query(KeyConditionExpression=Key("visitanteId").eq(visitante_id))["Items"]
     if not carrinho:
         raise ErroHttp(400, "O carrinho está vazio.")
 
@@ -63,7 +63,7 @@ def handler(evento, contexto):
     # 5. Registra o pedido
     pedido = {
         "id": uuid.uuid4().hex[:8].upper(),
-        "usuarioId": usuario_id,
+        "visitanteId": visitante_id,
         "itens": itens_pedido,
         "total": total,
         "status": status,
@@ -77,7 +77,7 @@ def handler(evento, contexto):
     if status == "RECEBIDO":
         carrinhos = tabela("Carrinhos")
         for linha in carrinho:
-            carrinhos.delete_item(Key={"usuarioId": usuario_id, "produtoId": linha["produtoId"]})
+            carrinhos.delete_item(Key={"visitanteId": visitante_id, "produtoId": linha["produtoId"]})
 
     # 6. Envia a mensagem para a fila: o restante do processamento é assíncrono
     cliente("sqs").send_message(
@@ -85,7 +85,7 @@ def handler(evento, contexto):
         MessageBody=json.dumps(
             {
                 "pedidoId": pedido["id"],
-                "usuarioId": usuario_id,
+                "visitanteId": visitante_id,
                 "criadoEm": pedido["criadoEm"],
                 "status": status,
             }

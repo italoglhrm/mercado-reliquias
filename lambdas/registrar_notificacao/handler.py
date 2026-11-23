@@ -11,7 +11,7 @@ def handler(evento, contexto):
         dados = json.loads(registro["Sns"]["Message"])
         notificacoes.put_item(
             Item={
-                "usuarioId": dados["usuarioId"],
+                "visitanteId": dados["visitanteId"],
                 "criadoEm": datetime.now(timezone.utc).isoformat(),
                 "pedidoId": dados["pedidoId"],
                 "tipo": dados["tipo"],

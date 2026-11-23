@@ -10,7 +10,7 @@ import './App.css'
 
 export default function App() {
   // Sem login: cada aba é um visitante anônimo (id guardado só na aba).
-  const [usuarioId] = useState(obterVisitanteId)
+  const [visitanteId] = useState(obterVisitanteId)
 
   const [tela, setTela] = useState(() => (location.hash === '#arrematacoes' ? 'arrematacoes' : 'acervo'))
   const [bolsaAberta, setBolsaAberta] = useState(false)
@@ -36,7 +36,7 @@ export default function App() {
     () => api.produtos().then((p) => { setProdutos(p); setErroApi(null) }).catch((e) => setErroApi(e.message)).finally(() => setCarregando(false)),
     [],
   )
-  const carregarBolsa = useCallback(() => api.carrinho(usuarioId).then(setBolsa).catch(() => {}), [usuarioId])
+  const carregarBolsa = useCallback(() => api.carrinho(visitanteId).then(setBolsa).catch(() => {}), [visitanteId])
 
   useEffect(() => { carregarProdutos() }, [carregarProdutos])
   useEffect(() => {
@@ -48,7 +48,7 @@ export default function App() {
   useEffect(() => {
     const atualizar = async () => {
       try {
-        const [p, n] = await Promise.all([api.pedidos(usuarioId), api.notificacoes(usuarioId)])
+        const [p, n] = await Promise.all([api.pedidos(visitanteId), api.notificacoes(visitanteId)])
         setPedidos(p)
         setNotificacoes(n)
         if (qtdNotif.current !== null && n.length > qtdNotif.current) {
@@ -61,11 +61,11 @@ export default function App() {
     atualizar()
     const t = setInterval(atualizar, 2000)
     return () => clearInterval(t)
-  }, [usuarioId, carregarProdutos, mostrar])
+  }, [visitanteId, carregarProdutos, mostrar])
 
   const adicionar = async (produto) => {
     try {
-      await api.adicionar(usuarioId, produto.id)
+      await api.adicionar(visitanteId, produto.id)
       await carregarBolsa()
       mostrar(`${produto.nome} foi para a bolsa.`)
     } catch (e) { mostrar(e.message, 'erro') }
@@ -74,7 +74,7 @@ export default function App() {
   const arrematar = async () => {
     setEnviando(true)
     try {
-      const r = await api.finalizar(usuarioId)
+      const r = await api.finalizar(visitanteId)
       await carregarBolsa()
       setBolsaAberta(false)
       setTela('arrematacoes')

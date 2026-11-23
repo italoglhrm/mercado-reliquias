@@ -37,7 +37,7 @@ def _publicar(pedido, tipo, mensagem):
         Message=json.dumps(
             {
                 "pedidoId": pedido["id"],
-                "usuarioId": pedido["usuarioId"],
+                "visitanteId": pedido["visitanteId"],
                 "itens": [{"nome": i["nome"], "quantidade": int(i["quantidade"])} for i in pedido["itens"]],
                 "total": _brl(pedido["total"]),
                 "tipo": tipo,
