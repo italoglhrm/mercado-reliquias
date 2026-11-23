@@ -1,0 +1,15 @@
+services:
+  localstack:
+    image: localstack/localstack:latest
+    container_name: ecommerce-anime-localstack
+    ports:
+      - "127.0.0.1:4566:4566"
+      - "127.0.0.1:4510-4559:4510-4559"
+    environment:
+      # Token gratuito (plano Hobby) lido do arquivo .env — nunca versionar.
+      - LOCALSTACK_AUTH_TOKEN=${LOCALSTACK_AUTH_TOKEN:?Defina LOCALSTACK_AUTH_TOKEN no arquivo .env}
+      - DEBUG=0
+    volumes:
+      - "./localstack_data:/var/lib/localstack"
+      # Necessário para o LocalStack executar as Lambdas em containers.
+      - "/var/run/docker.sock:/var/run/docker.sock"

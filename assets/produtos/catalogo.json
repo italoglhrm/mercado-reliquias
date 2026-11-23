@@ -1,0 +1,166 @@
+[
+  {
+    "id": "corrente-kurapika",
+    "nome": "Corrente Judgment Chain do Kurapika",
+    "obra": "Hunter x Hunter",
+    "descricao": "Réplica da corrente de cinco pontas usada contra a Brigada Fantasma.",
+    "preco": 540000000,
+    "estoque": 2,
+    "kanji": "鎖",
+    "cores": [
+      "#5b21b6",
+      "#0b0816"
+    ],
+    "ajuste": "contain",
+    "brilho": "#fb7185"
+  },
+  {
+    "id": "olhos-escarlates",
+    "nome": "Olhos Escarlates do Clã Kurta",
+    "obra": "Hunter x Hunter",
+    "descricao": "Réplica em frasco de cristal dos olhos escarlates que brilham em vermelho vivo sob emoção intensa.",
+    "preco": 3100000000,
+    "estoque": 1,
+    "kanji": "眼",
+    "cores": [
+      "#b91c1c",
+      "#1a0b2e"
+    ],
+    "ajuste": "cover",
+    "foco": "50% 50%"
+  },
+  {
+    "id": "fruta-luffy",
+    "nome": "Gomu Gomu no Mi (Fruta do Luffy)",
+    "obra": "One Piece",
+    "descricao": "Akuma no Mi que transforma o corpo em borracha. Peça única.",
+    "preco": 1900000000,
+    "estoque": 1,
+    "kanji": "実",
+    "cores": [
+      "#be185d",
+      "#2a0f3a"
+    ],
+    "ajuste": "cover",
+    "foco": "50% 40%"
+  },
+  {
+    "id": "espada-zoro",
+    "nome": "Wado Ichimonji do Zoro",
+    "obra": "One Piece",
+    "descricao": "Réplica da katana branca herdada de Kuina, com bainha.",
+    "preco": 780000000,
+    "estoque": 1,
+    "kanji": "刀",
+    "cores": [
+      "#0e7490",
+      "#0b0816"
+    ],
+    "ajuste": "contain"
+  },
+  {
+    "id": "dedo-sukuna",
+    "nome": "Dedo de Sukuna",
+    "obra": "Jujutsu Kaisen",
+    "descricao": "Um dos vinte dedos do Rei das Maldições, selado em talismã. Manuseio por conta e risco do comprador.",
+    "preco": 2800000000,
+    "estoque": 2,
+    "kanji": "指",
+    "cores": [
+      "#4c1d95",
+      "#0b0816"
+    ],
+    "ajuste": "cover",
+    "foco": "50% 50%",
+    "fundo": "#000000"
+  },
+  {
+    "id": "prisao-reino-selado",
+    "nome": "Prisão do Reino Selado",
+    "obra": "Jujutsu Kaisen",
+    "descricao": "O cubo capaz de aprisionar até o mais forte dos feiticeiros. Acompanha talismãs de selagem.",
+    "preco": 3700000000,
+    "estoque": 1,
+    "kanji": "獄",
+    "cores": [
+      "#1e3a8a",
+      "#0b0816"
+    ],
+    "ajuste": "cover",
+    "foco": "50% 50%"
+  },
+  {
+    "id": "grimorio-asta",
+    "nome": "Grimório de Cinco Folhas do Asta",
+    "obra": "Black Clover",
+    "descricao": "O trevo que não deveria existir. Capa de couro e fecho dourado.",
+    "preco": 1400000000,
+    "estoque": 1,
+    "kanji": "書",
+    "cores": [
+      "#14532d",
+      "#0b0816"
+    ],
+    "ajuste": "contain",
+    "brilho": "#c4b5fd"
+  },
+  {
+    "id": "espada-mata-demonios",
+    "nome": "Espada Mata-Demônios do Asta",
+    "obra": "Black Clover",
+    "descricao": "Lâmina que anula magia. Réplica em tamanho real.",
+    "preco": 460000000,
+    "estoque": 1,
+    "kanji": "剣",
+    "cores": [
+      "#3f3f46",
+      "#0b0816"
+    ],
+    "ajuste": "contain",
+    "brilho": "#c4b5fd"
+  },
+  {
+    "id": "esferas-do-dragao",
+    "nome": "Esferas do Dragão (conjunto de sete)",
+    "obra": "Dragon Ball Z",
+    "descricao": "As sete esferas de cristal laranja, de uma a sete estrelas. Reunidas, convocam o dragão.",
+    "preco": 6500000000,
+    "estoque": 1,
+    "kanji": "球",
+    "cores": [
+      "#c2410c",
+      "#1c1130"
+    ],
+    "ajuste": "cover"
+  },
+  {
+    "id": "quebra-cabeca-milenio",
+    "nome": "Quebra-Cabeça do Milênio",
+    "obra": "Yu-Gi-Oh!",
+    "descricao": "Em ouro maciço, com o olho de Wedjat. Acompanha o cordão original.",
+    "preco": 3300000000,
+    "estoque": 1,
+    "kanji": "遊",
+    "cores": [
+      "#a16207",
+      "#1a0b2e"
+    ],
+    "ajuste": "contain",
+    "brilho": "#fcd34d"
+  },
+  {
+    "id": "dragao-olhos-azuis",
+    "nome": "Dragão Branco de Olhos Azuis (1ª edição)",
+    "obra": "Yu-Gi-Oh!",
+    "descricao": "Carta em estado de colecionador, primeira edição. Acompanha capa protetora blindada.",
+    "preco": 2200000000,
+    "estoque": 1,
+    "kanji": "竜",
+    "cores": [
+      "#1d4ed8",
+      "#0b0816"
+    ],
+    "ajuste": "contain",
+    "brilho": "#60a5fa"
+  }
+]

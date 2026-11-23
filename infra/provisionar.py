@@ -1,0 +1,441 @@
+"""Cria TODA a infraestrutura do e-commerce no LocalStack (idempotente).
+
+Uso:  python infra/provisionar.py
+
+Recursos: S3, DynamoDB (5 tabelas), SQS (fila + DLQ), SNS, 8 Lambdas, API Gateway (REST).
+Rodar de novo reinicia o estoque e recria a API (o frontend/.env.local é regravado).
+"""
+import io
+import json
+import os
+import pathlib
+import sys
+import textwrap
+import time
+import urllib.request
+import zipfile
+from decimal import Decimal
+
+import boto3
+from botocore.exceptions import ClientError
+
+RAIZ = pathlib.Path(__file__).resolve().parent.parent
+ENDPOINT = "http://localhost:4566"
+REGIAO = "us-east-1"
+CONTA = "000000000000"
+BUCKET = "ecommerce-anime-imagens"
+NOME_API = "ecommerce-anime-api"
+PAPEL_ARN = "arn:aws:iam::{}:role/lambda-role".format(CONTA)
+
+_cfg = dict(
+    endpoint_url=ENDPOINT,
+    region_name=REGIAO,
+    aws_access_key_id="test",
+    aws_secret_access_key="test",
+)
+s3 = boto3.client("s3", **_cfg)
+ddb = boto3.client("dynamodb", **_cfg)
+ddb_res = boto3.resource("dynamodb", **_cfg)
+sqs = boto3.client("sqs", **_cfg)
+sns = boto3.client("sns", **_cfg)
+iam = boto3.client("iam", **_cfg)
+lam = boto3.client("lambda", **_cfg)
+apigw = boto3.client("apigateway", **_cfg)
+
+
+def log(msg):
+    print("  " + msg, flush=True)
+
+
+def ler_env(caminho):
+    """Lê um arquivo .env simples (CHAVE=valor) sem dependências."""
+    valores = {}
+    if caminho.exists():
+        for linha in caminho.read_text(encoding="utf-8").splitlines():
+            linha = linha.strip()
+            if linha and not linha.startswith("#") and "=" in linha:
+                chave, _, valor = linha.partition("=")
+                valores[chave.strip()] = valor.strip().strip('"').strip("'")
+    return valores
+
+
+def gravar_env(caminho, novos):
+    """Atualiza só as chaves informadas, preservando o resto do arquivo."""
+    linhas = caminho.read_text(encoding="utf-8").splitlines() if caminho.exists() else []
+    restantes = dict(novos)
+    saida = []
+    for linha in linhas:
+        chave = linha.split("=", 1)[0].strip()
+        if chave in restantes:
+            saida.append("{}={}".format(chave, restantes.pop(chave)))
+        else:
+            saida.append(linha)
+    saida += ["{}={}".format(k, v) for k, v in restantes.items()]
+    caminho.write_text("\n".join(saida) + "\n", encoding="utf-8")
+
+
+# --------------------------------------------------------------------------- dados de demonstração
+def carregar_catalogo():
+    """Lê assets/produtos/catalogo.json (nome, obra, descrição, preço em reais, estoque, kanji e cores da arte provisória)."""
+    arq = RAIZ / "assets" / "produtos" / "catalogo.json"
+    try:
+        itens = json.loads(arq.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as erro:
+        sys.exit("Não consegui ler {}: {}".format(arq, erro))
+    obrigatorios = ("id", "nome", "obra", "descricao", "preco", "estoque")
+    for i, it in enumerate(itens):
+        faltam = [c for c in obrigatorios if c not in it]
+        if faltam:
+            sys.exit("catalogo.json, item {}: faltam os campos {}".format(i + 1, ", ".join(faltam)))
+    return itens
+
+
+CATALOGO = carregar_catalogo()
+
+USUARIOS = [
+    ("u1", "Emanuel Bruno"),
+    ("u2", "Ítalo Guilherme"),
+    ("u3", "Julia Matias"),
+    ("u4", "Matheus Campos"),
+]
+
+TABELAS = {
+    "Produtos": dict(chave=[("id", "S")]),
+    "Usuarios": dict(chave=[("id", "S")]),
+    "Carrinhos": dict(chave=[("usuarioId", "S"), ("produtoId", "S")]),
+    "Pedidos": dict(
+        chave=[("id", "S")],
+        gsi=dict(nome="por-usuario", chave=[("usuarioId", "S"), ("criadoEm", "S")]),
+    ),
+    "Notificacoes": dict(chave=[("usuarioId", "S"), ("criadoEm", "S")]),
+}
+
+# nome da Lambda -> (método, caminho). processar_pedido e registrar_notificacao não têm rota (SQS/SNS).
+ROTAS = [
+    ("listar_produtos", "GET", "/produtos"),
+    ("adicionar_carrinho", "POST", "/carrinho"),
+    ("consultar_carrinho", "GET", "/carrinho/{usuarioId}"),
+    ("criar_pedido", "POST", "/pedidos"),
+    ("listar_pedidos", "GET", "/pedidos"),
+    ("consultar_pedido", "GET", "/pedidos/{id}"),
+    ("listar_notificacoes", "GET", "/notificacoes/{usuarioId}"),
+]
+LAMBDAS = [r[0] for r in ROTAS] + ["processar_pedido", "registrar_notificacao"]
+
+
+# --------------------------------------------------------------------------- etapas
+def esperar_localstack():
+    print("[0] Aguardando o LocalStack em {} ...".format(ENDPOINT))
+    for _ in range(60):
+        try:
+            with urllib.request.urlopen(ENDPOINT + "/_localstack/health", timeout=2) as r:
+                if r.status == 200:
+                    log("LocalStack no ar.")
+                    return
+        except Exception:  # noqa: BLE001
+            time.sleep(2)
+    sys.exit("LocalStack não respondeu. Rode: docker compose up -d")
+
+
+def gerar_placeholders():
+    pasta = RAIZ / "assets" / "produtos"
+    pasta.mkdir(parents=True, exist_ok=True)
+    for item in CATALOGO:
+        pid = item["id"]
+        if any((pasta / (pid + ext)).exists() for ext in (".png", ".jpg", ".jpeg", ".webp", ".svg")):
+            continue
+        # Arte provisória: degradê + kanji. Imagens reais em assets/produtos/ têm prioridade.
+        kanji = item.get("kanji", "秘")
+        c1, c2 = item.get("cores", ["#4c1d95", "#0b0816"])
+        svg = (
+            '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="640" viewBox="0 0 800 640">'
+            '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">'
+            '<stop offset="0" stop-color="{c1}"/><stop offset="1" stop-color="{c2}"/></linearGradient></defs>'
+            '<rect width="800" height="640" fill="url(#g)"/>'
+            '<text x="400" y="410" font-family="Shippori Mincho, Yu Mincho, Hiragino Mincho ProN, MS Mincho, serif" '
+            'font-size="320" font-weight="800" fill="#ffffff" fill-opacity=".82" text-anchor="middle">{k}</text></svg>'
+        ).format(c1=c1, c2=c2, k=kanji)
+        (pasta / (pid + ".svg")).write_text(svg, encoding="utf-8")
+
+
+def arquivo_da_imagem(pid):
+    pasta = RAIZ / "assets" / "produtos"
+    for ext in (".png", ".jpg", ".jpeg", ".webp", ".svg"):  # imagens reais têm prioridade sobre o placeholder
+        if (pasta / (pid + ext)).exists():
+            return pasta / (pid + ext)
+    raise FileNotFoundError(pid)
+
+
+TIPOS = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+         ".webp": "image/webp", ".svg": "image/svg+xml"}
+
+
+def criar_s3():
+    print("[1] S3: bucket e imagens dos produtos")
+    try:
+        s3.create_bucket(Bucket=BUCKET)
+    except ClientError as erro:
+        if erro.response["Error"]["Code"] not in ("BucketAlreadyOwnedByYou", "BucketAlreadyExists"):
+            raise
+    s3.put_bucket_cors(
+        Bucket=BUCKET,
+        CORSConfiguration={"CORSRules": [{"AllowedOrigins": ["*"], "AllowedMethods": ["GET"], "AllowedHeaders": ["*"]}]},
+    )
+    gerar_placeholders()
+    nomes = {}
+    for item in CATALOGO:
+        pid = item["id"]
+        caminho = arquivo_da_imagem(pid)
+        s3.put_object(
+            Bucket=BUCKET,
+            Key="produtos/" + caminho.name,
+            Body=caminho.read_bytes(),
+            ContentType=TIPOS[caminho.suffix.lower()],
+            ACL="public-read",
+        )
+        nomes[pid] = caminho.name
+        log("s3://{}/produtos/{}".format(BUCKET, caminho.name))
+    return nomes
+
+
+def criar_tabelas():
+    print("[2] DynamoDB: tabelas")
+    existentes = set(ddb.list_tables()["TableNames"])
+    for nome, cfg in TABELAS.items():
+        if nome in existentes:
+            log(nome + " (já existe)")
+            continue
+        atributos = {n: t for n, t in cfg["chave"]}
+        gsi = cfg.get("gsi")
+        if gsi:
+            atributos.update({n: t for n, t in gsi["chave"]})
+        args = dict(
+            TableName=nome,
+            AttributeDefinitions=[{"AttributeName": n, "AttributeType": t} for n, t in atributos.items()],
+            KeySchema=[
+                {"AttributeName": n, "KeyType": "HASH" if i == 0 else "RANGE"}
+                for i, (n, _t) in enumerate(cfg["chave"])
+            ],
+            BillingMode="PAY_PER_REQUEST",
+        )
+        if gsi:
+            args["GlobalSecondaryIndexes"] = [
+                dict(
+                    IndexName=gsi["nome"],
+                    KeySchema=[
+                        {"AttributeName": n, "KeyType": "HASH" if i == 0 else "RANGE"}
+                        for i, (n, _t) in enumerate(gsi["chave"])
+                    ],
+                    Projection={"ProjectionType": "ALL"},
+                )
+            ]
+        ddb.create_table(**args)
+        ddb.get_waiter("table_exists").wait(TableName=nome)
+        log(nome + " (criada)")
+
+
+def popular_dados(imagens):
+    print("[3] DynamoDB: dados fictícios (reinicia estoque; limpa carrinhos, pedidos e notificações)")
+    produtos = ddb_res.Table("Produtos")
+    for item in CATALOGO:
+        registro = dict(id=item["id"], nome=item["nome"], obra=item["obra"], descricao=item["descricao"],
+                        preco=Decimal(str(item["preco"])), estoque=int(item["estoque"]), imagem=imagens[item["id"]])
+        for extra in ("ajuste", "foco", "fundo", "brilho"):  # enquadramento da imagem na loja (opcional)
+            if item.get(extra):
+                registro[extra] = item[extra]
+        produtos.put_item(Item=registro)
+    ids = {item["id"] for item in CATALOGO}
+    for antigo in produtos.scan()["Items"]:
+        if antigo["id"] not in ids:
+            produtos.delete_item(Key={"id": antigo["id"]})
+    usuarios = ddb_res.Table("Usuarios")
+    for uid, nome in USUARIOS:
+        usuarios.put_item(Item=dict(id=uid, nome=nome, email="{}@exemplo.com".format(uid)))
+    for nome, chaves in (("Carrinhos", ("usuarioId", "produtoId")), ("Pedidos", ("id",)),
+                         ("Notificacoes", ("usuarioId", "criadoEm"))):
+        tab = ddb_res.Table(nome)
+        for item in tab.scan()["Items"]:
+            tab.delete_item(Key={k: item[k] for k in chaves})
+    log("{} produtos, {} usuários".format(len(CATALOGO), len(USUARIOS)))
+
+
+def criar_mensageria():
+    print("[4] SQS e SNS")
+    dlq_url = sqs.create_queue(QueueName="fila-pedidos-dlq")["QueueUrl"]
+    dlq_arn = sqs.get_queue_attributes(QueueUrl=dlq_url, AttributeNames=["QueueArn"])["Attributes"]["QueueArn"]
+    fila_url = sqs.create_queue(
+        QueueName="fila-pedidos",
+        Attributes={
+            "VisibilityTimeout": "60",
+            "RedrivePolicy": json.dumps({"deadLetterTargetArn": dlq_arn, "maxReceiveCount": "3"}),
+        },
+    )["QueueUrl"]
+    fila_arn = sqs.get_queue_attributes(QueueUrl=fila_url, AttributeNames=["QueueArn"])["Attributes"]["QueueArn"]
+    topico_arn = sns.create_topic(Name="topico-notificacoes")["TopicArn"]
+    log("fila-pedidos (DLQ após 3 tentativas), topico-notificacoes")
+    return fila_url, fila_arn, topico_arn
+
+
+def criar_papel():
+    try:
+        iam.create_role(
+            RoleName="lambda-role",
+            AssumeRolePolicyDocument=json.dumps(
+                {"Version": "2012-10-17",
+                 "Statement": [{"Effect": "Allow", "Principal": {"Service": "lambda.amazonaws.com"},
+                                "Action": "sts:AssumeRole"}]}
+            ),
+        )
+    except ClientError as erro:
+        if erro.response["Error"]["Code"] != "EntityAlreadyExists":
+            raise
+
+
+def empacotar(nome):
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        z.write(RAIZ / "lambdas" / nome / "handler.py", "handler.py")
+        z.write(RAIZ / "lambdas" / "_comum" / "comum.py", "comum.py")
+    return buf.getvalue()
+
+
+def criar_lambdas(ambiente):
+    print("[5] Lambda: {} funções (Python 3.12)".format(len(LAMBDAS)))
+    criar_papel()
+    arns = {}
+    for nome in LAMBDAS:
+        codigo = empacotar(nome)
+        try:
+            lam.create_function(
+                FunctionName=nome, Runtime="python3.12", Role=PAPEL_ARN, Handler="handler.handler",
+                Code={"ZipFile": codigo}, Timeout=30, Environment={"Variables": ambiente},
+            )
+            acao = "criada"
+        except ClientError as erro:
+            if erro.response["Error"]["Code"] != "ResourceConflictException":
+                raise
+            lam.update_function_code(FunctionName=nome, ZipFile=codigo)
+            lam.get_waiter("function_updated_v2").wait(FunctionName=nome)
+            lam.update_function_configuration(FunctionName=nome, Environment={"Variables": ambiente}, Timeout=30)
+            acao = "atualizada"
+        lam.get_waiter("function_active_v2").wait(FunctionName=nome)
+        arns[nome] = lam.get_function(FunctionName=nome)["Configuration"]["FunctionArn"]
+        log("{} ({})".format(nome, acao))
+    return arns
+
+
+def ligar_gatilhos(arns, fila_arn, topico_arn):
+    print("[6] Gatilhos: SQS -> processar_pedido | SNS -> registrar_notificacao (+ e-mail)")
+    ja = lam.list_event_source_mappings(FunctionName="processar_pedido")["EventSourceMappings"]
+    if not any(m["EventSourceArn"] == fila_arn for m in ja):
+        lam.create_event_source_mapping(
+            EventSourceArn=fila_arn, FunctionName="processar_pedido", BatchSize=1, Enabled=True
+        )
+    sns.subscribe(TopicArn=topico_arn, Protocol="lambda", Endpoint=arns["registrar_notificacao"])
+    try:
+        lam.add_permission(
+            FunctionName="registrar_notificacao", StatementId="sns-invoke",
+            Action="lambda:InvokeFunction", Principal="sns.amazonaws.com", SourceArn=topico_arn,
+        )
+    except ClientError as erro:
+        if erro.response["Error"]["Code"] != "ResourceConflictException":
+            raise
+    # Assinatura de e-mail (no LocalStack o envio real não acontece; fica registrada no log)
+    sns.subscribe(TopicArn=topico_arn, Protocol="email",
+                  Endpoint=os.environ.get("EMAIL_DESTINO", "cliente@exemplo.com"))
+
+
+def criar_api(arns):
+    print("[7] API Gateway: rotas REST -> Lambda (proxy)")
+    for api in apigw.get_rest_apis()["items"]:
+        if api["name"] == NOME_API:
+            apigw.delete_rest_api(restApiId=api["id"])
+    api_id = apigw.create_rest_api(name=NOME_API)["id"]
+    raiz = next(r["id"] for r in apigw.get_resources(restApiId=api_id)["items"] if r["path"] == "/")
+
+    recursos = {"/": raiz}
+
+    def recurso(caminho):
+        if caminho in recursos:
+            return recursos[caminho]
+        pai, _, parte = caminho.rpartition("/")
+        recursos[caminho] = apigw.create_resource(
+            restApiId=api_id, parentId=recurso(pai or "/"), pathPart=parte
+        )["id"]
+        return recursos[caminho]
+
+    opcoes_feitas = set()
+    for nome, metodo, caminho in ROTAS:
+        rid = recurso(caminho)
+        metodos = [metodo] + ([] if caminho in opcoes_feitas else ["OPTIONS"])  # OPTIONS = CORS (preflight)
+        opcoes_feitas.add(caminho)
+        for m in metodos:
+            apigw.put_method(restApiId=api_id, resourceId=rid, httpMethod=m, authorizationType="NONE")
+            apigw.put_integration(
+                restApiId=api_id, resourceId=rid, httpMethod=m, type="AWS_PROXY", integrationHttpMethod="POST",
+                uri="arn:aws:apigateway:{}:lambda:path/2015-03-31/functions/{}/invocations".format(
+                    REGIAO, arns[nome]),
+            )
+        try:
+            lam.add_permission(
+                FunctionName=nome, StatementId="apigw-" + api_id, Action="lambda:InvokeFunction",
+                Principal="apigateway.amazonaws.com",
+                SourceArn="arn:aws:execute-api:{}:{}:{}/*/*".format(REGIAO, CONTA, api_id),
+            )
+        except ClientError as erro:
+            if erro.response["Error"]["Code"] != "ResourceConflictException":
+                raise
+        log("{:5s} {:28s} -> {}".format(metodo, caminho, nome))
+    apigw.create_deployment(restApiId=api_id, stageName="dev")
+    return "{}/restapis/{}/dev/_user_request_".format(ENDPOINT, api_id)
+
+
+def aquecer():
+    """Chama cada Lambda uma vez. A primeira execução sobe o container (vários segundos);
+    assim o primeiro visitante da loja não encontra o catálogo vazio."""
+    print("[8] Aquecendo as Lambdas (primeira execução é lenta)")
+    for nome in LAMBDAS:
+        corpo = {"Records": []} if nome in ("processar_pedido", "registrar_notificacao") else {"httpMethod": "OPTIONS"}
+        inicio = time.time()
+        lam.invoke(FunctionName=nome, Payload=json.dumps(corpo).encode("utf-8"))
+        log("{} ({:.1f}s)".format(nome, time.time() - inicio))
+
+
+def main():
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    esperar_localstack()
+    if "--dados" in sys.argv:
+        # Reset rápido para repetir a demo: só reinicia estoque e limpa pedidos (a API continua a mesma).
+        popular_dados(criar_s3())  # também reenvia as imagens ao S3 (útil após trocar os arquivos)
+        print("Dados reiniciados.")
+        return
+    if "--aquecer" in sys.argv:
+        aquecer()
+        return
+    imagens = criar_s3()
+    criar_tabelas()
+    popular_dados(imagens)
+    fila_url, fila_arn, topico_arn = criar_mensageria()
+    ambiente = {
+        "FILA_PEDIDOS_URL": fila_url.replace("localhost.localstack.cloud", "localhost"),
+        "TOPICO_ARN": topico_arn,
+        "BUCKET_IMAGENS": BUCKET,
+        "S3_URL_PUBLICA": ENDPOINT,
+        "ATRASO_DEMO_S": os.environ.get("ATRASO_DEMO_S", "3"),
+    }
+    arns = criar_lambdas(ambiente)
+    ligar_gatilhos(arns, fila_arn, topico_arn)
+    url_api = criar_api(arns)
+    aquecer()
+
+    frontend = RAIZ / "frontend"
+    if frontend.exists():
+        gravar_env(frontend / ".env.local", {"VITE_API_URL": url_api})
+    (RAIZ / "infra" / "saida.json").write_text(json.dumps({"api": url_api}, indent=2), encoding="utf-8")
+    print("\nPronto! API: " + url_api)
+    print("Teste:  curl {}/produtos".format(url_api))
+
+
+if __name__ == "__main__":
+    main()
