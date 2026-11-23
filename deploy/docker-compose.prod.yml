@@ -1,0 +1,68 @@
+# Mercado de Relíquias na máquina virtual (VM): LocalStack + provisionamento automático + HTTPS.
+#
+#   Internet --HTTPS--> Caddy --(só a API e as imagens)--> LocalStack
+#                                                              ^
+#   provisionar (cria tudo e vigia) -----------------------------+
+#
+# Uso (dentro da VM, na raiz do projeto):  bash deploy/subir.sh
+name: mercado-reliquias
+
+services:
+  localstack:
+    # Versão fixada (LocalStack 2026.10.8) para o ambiente ser reproduzível.
+    image: localstack/localstack@sha256:be800da7b2f20deeebb1a4fef113ff4fc7fa28871cac4de5036a1ac69e22b6dc
+    restart: unless-stopped
+    environment:
+      - LOCALSTACK_AUTH_TOKEN=${LOCALSTACK_AUTH_TOKEN:?Defina LOCALSTACK_AUTH_TOKEN no arquivo deploy/.env}
+      - DEBUG=0
+      # Mantém as Lambdas "quentes" por 24 h (por padrão o LocalStack as desliga após 10 min parado).
+      - LAMBDA_KEEPALIVE_MS=86400000
+    volumes:
+      - localstack_data:/var/lib/localstack
+      # Necessário para o LocalStack executar cada Lambda em um container próprio.
+      - /var/run/docker.sock:/var/run/docker.sock
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:4566/_localstack/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    # Sem "ports": o LocalStack NÃO fica exposto na internet. Só o Caddy (abaixo) é público.
+
+  provisionar:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.provisionar
+    depends_on:
+      localstack:
+        condition: service_healthy
+    restart: unless-stopped
+    environment:
+      - LOCALSTACK_URL=http://localstack:4566
+      - PUBLIC_URL=https://${DOMINIO:?Defina DOMINIO no arquivo deploy/.env}
+      - SMTP_HOST=${SMTP_HOST:-}
+      - SMTP_PORT=${SMTP_PORT:-}
+      - SMTP_USER=${SMTP_USER:-}
+      - SMTP_PASSWORD=${SMTP_PASSWORD:-}
+      - EMAIL_DESTINO=${EMAIL_DESTINO:-}
+    # --manter: depois de criar tudo, fica vigiando e recria a API se o LocalStack reiniciar.
+    command: ["python", "infra/provisionar.py", "--manter"]
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - localstack
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - DOMINIO=${DOMINIO:?Defina DOMINIO no arquivo deploy/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  localstack_data:
+  caddy_data:
+  caddy_config:

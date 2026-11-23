@@ -1,0 +1,25 @@
+# Proxy reverso com HTTPS automático (certificado Let's Encrypt para o domínio).
+# Em computador local, DOMINIO=localhost usa um certificado de teste do próprio Caddy.
+{$DOMINIO} {
+	encode gzip
+
+	# SEGURANÇA: o LocalStack aceita qualquer pedido, sem senha. Por isso só duas coisas ficam públicas:
+	# a API da loja e as imagens dos produtos. Todo o resto (S3, DynamoDB, Lambda, IAM...) fica fechado.
+	@api path /_aws/execute-api/mercado/dev /_aws/execute-api/mercado/dev/*
+	handle @api {
+		reverse_proxy localstack:4566
+	}
+
+	@imagens {
+		method GET HEAD
+		path /ecommerce-anime-imagens/produtos/*
+		expression {query} == ''
+	}
+	handle @imagens {
+		reverse_proxy localstack:4566
+	}
+
+	handle {
+		respond "Nada por aqui." 404
+	}
+}

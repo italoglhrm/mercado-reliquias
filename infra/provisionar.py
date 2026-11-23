@@ -20,7 +20,12 @@ import boto3
 from botocore.exceptions import ClientError
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
-ENDPOINT = "http://localhost:4566"
+# LOCALSTACK_URL: onde o provisionador alcança o LocalStack (na VM, dentro do Docker: http://localstack:4566).
+# PUBLIC_URL: endereço público que o navegador usa (imagens e API); por padrão é o mesmo endereço.
+ENDPOINT = os.environ.get("LOCALSTACK_URL", "http://localhost:4566").rstrip("/")
+PUBLICO = os.environ.get("PUBLIC_URL", ENDPOINT).rstrip("/")
+# Id fixo da API: o endereço dela não muda a cada provisionamento (importante para a variável da Vercel).
+API_ID_FIXO = "mercado"
 REGIAO = "us-east-1"
 CONTA = "000000000000"
 BUCKET = "ecommerce-anime-imagens"
@@ -354,7 +359,9 @@ def criar_api(arns):
     for api in apigw.get_rest_apis()["items"]:
         if api["name"] == NOME_API:
             apigw.delete_rest_api(restApiId=api["id"])
-    api_id = apigw.create_rest_api(name=NOME_API)["id"]
+    api_id = apigw.create_rest_api(name=NOME_API, tags={"_custom_id_": API_ID_FIXO})["id"]
+    if api_id != API_ID_FIXO:
+        print("  [aviso] o LocalStack não aceitou o id fixo; o endereço da API mudará a cada provisionamento.")
     raiz = next(r["id"] for r in apigw.get_resources(restApiId=api_id)["items"] if r["path"] == "/")
 
     recursos = {"/": raiz}
@@ -391,7 +398,7 @@ def criar_api(arns):
                 raise
         log("{:5s} {:28s} -> {}".format(metodo, caminho, nome))
     apigw.create_deployment(restApiId=api_id, stageName="dev")
-    return "{}/_aws/execute-api/{}/dev".format(ENDPOINT, api_id)
+    return "{}/_aws/execute-api/{}/dev".format(PUBLICO, api_id)
 
 
 def aquecer():
@@ -405,18 +412,7 @@ def aquecer():
         log("{} ({:.1f}s)".format(nome, time.time() - inicio))
 
 
-def main():
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(encoding="utf-8")
-    esperar_localstack()
-    if "--dados" in sys.argv:
-        # Reset rápido para repetir a demo: só reinicia estoque e limpa pedidos (a API continua a mesma).
-        popular_dados(criar_s3())  # também reenvia as imagens ao S3 (útil após trocar os arquivos)
-        print("Dados reiniciados.")
-        return
-    if "--aquecer" in sys.argv:
-        aquecer()
-        return
+def provisionar_tudo():
     imagens = criar_s3()
     criar_tabelas()
     popular_dados(imagens)
@@ -425,7 +421,7 @@ def main():
         "FILA_PEDIDOS_URL": fila_url.replace("localhost.localstack.cloud", "localhost"),
         "TOPICO_ARN": topico_arn,
         "BUCKET_IMAGENS": BUCKET,
-        "S3_URL_PUBLICA": ENDPOINT,
+        "S3_URL_PUBLICA": PUBLICO,
         "ATRASO_DEMO_S": os.environ.get("ATRASO_DEMO_S", "3"),
     }
     # E-mail real (opcional): variáveis SMTP_* e EMAIL_DESTINO do arquivo .env, entregues só à Lambda enviar_email
@@ -446,6 +442,38 @@ def main():
     (RAIZ / "infra" / "saida.json").write_text(json.dumps({"api": url_api}, indent=2), encoding="utf-8")
     print("\nPronto! API: " + url_api)
     print("Teste:  curl {}/produtos".format(url_api))
+    return url_api
+
+
+def main():
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    esperar_localstack()
+    if "--dados" in sys.argv:
+        # Reset rápido para repetir a demo: só reinicia estoque e limpa pedidos (a API continua a mesma).
+        popular_dados(criar_s3())  # também reenvia as imagens ao S3 (útil após trocar os arquivos)
+        print("Dados reiniciados.")
+        return
+    if "--aquecer" in sys.argv:
+        aquecer()
+        return
+    provisionar_tudo()
+    if "--manter" in sys.argv:
+        # Modo da VM: fica vigiando. Se o LocalStack reiniciar (e perder a API), provisiona de novo sozinho.
+        print("\n[manter] Vigiando o LocalStack a cada 30 s.", flush=True)
+        while True:
+            time.sleep(30)
+            try:
+                existe = any(a["name"] == NOME_API for a in apigw.get_rest_apis()["items"])
+            except Exception:  # noqa: BLE001
+                existe = False
+            if not existe:
+                print("[manter] A API sumiu (o LocalStack reiniciou?). Provisionando de novo...", flush=True)
+                try:
+                    esperar_localstack()
+                    provisionar_tudo()
+                except (Exception, SystemExit) as erro:  # noqa: BLE001
+                    print("[manter] Falhou, tentarei de novo:", erro, flush=True)
 
 
 if __name__ == "__main__":

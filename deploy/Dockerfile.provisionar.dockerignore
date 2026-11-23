@@ -1,0 +1,9 @@
+.git
+.venv
+**/node_modules
+**/__pycache__
+frontend
+localstack_data
+assets/produtos/_originais
+.env
+deploy/.env

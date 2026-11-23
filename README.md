@@ -29,6 +29,11 @@ Repetir a demo do zero (estoque, pedidos e notificações): `.\.venv\Scripts\pyt
 
 Antes de apresentar (ou depois de ~10 min parado, quando o LocalStack desliga as Lambdas ociosas), aqueça as funções para a primeira abertura da loja não demorar: `.\.venv\Scripts\python infra\provisionar.py --aquecer`
 
+## Publicar (VM + Vercel)
+
+O backend roda numa VM com Docker e o site na Vercel. O passo a passo, o script `deploy/subir.sh` e as regras de
+segurança estão em [`deploy/LEIAME.md`](deploy/LEIAME.md).
+
 ## Catálogo e imagens
 
 Os itens ficam em `assets/produtos/catalogo.json`. Cada item tem `id`, `nome`, `obra`, `descricao`, `preco` (em reais,
@@ -50,7 +55,8 @@ Quando um pedido é processado, a Lambda consumidora publica no tópico SNS e du
 `registrar_notificacao` grava o aviso mostrado na tela e `enviar_email` envia o e-mail (opcional).
 
 Para ligar o e-mail real, preencha no `.env` (que não vai para o git) `SMTP_USER`, `SMTP_PASSWORD` (senha de app do
-Gmail) e `EMAIL_DESTINO`, e rode `provisionar.py` de novo. As credenciais chegam só à Lambda `enviar_email`. Sem essas
+Gmail, as 16 letras sem espaços) e `EMAIL_DESTINO`, confira com `python infra/testar_email.py` (envia um e-mail de exemplo
+e diz o que verificar se falhar) e rode `provisionar.py` de novo. As credenciais chegam só à Lambda `enviar_email`. Sem essas
 variáveis o e-mail fica desligado e o restante funciona normalmente. O LocalStack não entrega e-mail pela assinatura
 `email` do SNS, por isso o envio é feito por SMTP dentro da Lambda.
 
