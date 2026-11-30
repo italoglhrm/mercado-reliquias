@@ -13,3 +13,6 @@ powershell -File converter.ps1 -Docx <caminho completo>\saida.docx -Saida <camin
 ```
 
 As capturas de tela do site (`img/app-*.png`) e o exemplo de e-mail são imagens prontas; para trocá-las, substitua os arquivos.
+
+O roteiro de apresentação (`docs/Roteiro-de-Apresentacao.pdf`) é gerado por `node roteiro.js saida.docx` e convertido do mesmo
+jeito, com o `converter.ps1`.
