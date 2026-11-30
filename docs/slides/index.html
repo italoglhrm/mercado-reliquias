@@ -77,11 +77,11 @@ code { font-family: var(--mono); font-size: .82em; background: var(--pagina-2); 
 
 /* terminal de comandos */
 .terminal { background: var(--pagina); border: 1px solid var(--linha); border-radius: 4px; padding: 36px 48px; width: 100%; }
-.lin { display: grid; grid-template-columns: 760px 1fr; gap: 24px; align-items: baseline; padding: 14px 0; border-bottom: 1px solid var(--linha); }
+.lin { display: grid; grid-template-columns: 900px 1fr; gap: 24px; align-items: baseline; padding: 14px 0; border-bottom: 1px solid var(--linha); }
 .lin:last-child { border-bottom: 0; }
-.lin code { background: none; padding: 0; font-size: 33px; color: var(--texto); }
+.lin code { background: none; padding: 0; font-size: 27px; color: var(--texto); white-space: nowrap; }
 .lin code::before { content: '› '; color: var(--mudo); }
-.lin span { font-size: 28px; color: var(--mudo); }
+.lin span { font-size: 26px; color: var(--mudo); }
 
 /* tabelas */
 .painel { background: var(--pagina); border: 1px solid var(--linha); border-radius: 4px; }
@@ -155,14 +155,14 @@ body.grade .num, body.grade #prog { display: none; }
 <!-- 4. Comandos -->
 <section class="slide" data-k="環境">
   <div class="conteudo">
-    <div class="cab"><p class="quem">Resumo · Bruno</p><h2>Os comandos do projeto</h2><p class="lede">Poucos comandos levantam tudo no computador.</p></div>
+    <div class="cab"><p class="quem">Resumo · Bruno</p><h2>Os comandos do projeto</h2><p class="lede">Na pasta do projeto, poucos comandos levantam tudo.</p></div>
     <div class="corpo">
       <div class="terminal">
         <div class="lin"><code>docker compose up -d</code><span>sobe o LocalStack, a AWS de mentira</span></div>
-        <div class="lin"><code>python infra/provisionar.py</code><span>cria bucket, tabelas, filas, funções e API</span></div>
-        <div class="lin"><code>python infra/provisionar.py --dados</code><span>reinicia o estoque e apaga os pedidos</span></div>
-        <div class="lin"><code>python infra/provisionar.py --aquecer</code><span>acorda as Lambdas antes de mostrar</span></div>
-        <div class="lin"><code>npm run dev</code><span>abre o site em localhost:5173</span></div>
+        <div class="lin"><code>.venv/Scripts/python infra/provisionar.py</code><span>cria bucket, tabelas, filas, funções e API</span></div>
+        <div class="lin"><code>.venv/Scripts/python infra/provisionar.py --dados</code><span>reinicia o estoque e apaga os pedidos</span></div>
+        <div class="lin"><code>.venv/Scripts/python infra/provisionar.py --aquecer</code><span>acorda as Lambdas antes de mostrar</span></div>
+        <div class="lin"><code>cd frontend; npm run dev</code><span>abre o site em localhost:5173</span></div>
       </div>
     </div>
   </div>
@@ -175,8 +175,8 @@ body.grade .num, body.grade #prog { display: none; }
     <div class="corpo">
       <div class="cartoes">
         <div class="cartao"><h3>Serverless</h3><p>Sem servidor para administrar. A nuvem executa o código só quando alguém pede.</p><span class="marca-mono">paga por execução</span></div>
-        <div class="cartao"><h3>LocalStack</h3><p>Simula a AWS no computador. O código é o mesmo, só muda o endereço.</p><span class="marca-mono">localhost:4566</span></div>
-        <div class="cartao"><h3>Docker</h3><p>Um container para o LocalStack e um para cada função Lambda.</p><span class="marca-mono">1 + até <span class="amarelo">10</span> containers</span></div>
+        <div class="cartao"><h3>LocalStack</h3><p>Simula a AWS no computador, com os mesmos serviços e a mesma biblioteca, sem conta e sem custo.</p><span class="marca-mono">localhost:4566</span></div>
+        <div class="cartao"><h3>Docker</h3><p>Um container para o LocalStack. Cada Lambda em uso ganha o seu.</p><span class="marca-mono"><span class="amarelo">1</span> fixo + os das Lambdas</span></div>
       </div>
     </div>
   </div>
@@ -196,7 +196,7 @@ body.grade .num, body.grade #prog { display: none; }
     <div class="cab"><p class="quem">Parte 1 · Bruno <span class="etiqueta">Demonstração</span></p><h2>Agora, no terminal e no navegador</h2></div>
     <div class="corpo" style="justify-content: flex-start">
       <ol class="passos">
-        <li><span><code>docker compose ps</code><small>o LocalStack e os containers das Lambdas no ar</small></span></li>
+        <li><span><code>docker ps</code><small>o LocalStack e os containers das Lambdas no ar</small></span></li>
         <li><span>A saída do <code>provisionar.py</code><small>as 8 etapas criando a infraestrutura</small></span></li>
         <li><span><code>.../produtos</code> no navegador<small>os dados da loja em JSON</small></span></li>
         <li><span>O site em <code>localhost:5173</code><small>funcionando</small></span></li>

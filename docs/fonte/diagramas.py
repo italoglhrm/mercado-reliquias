@@ -266,6 +266,6 @@ for i, (n, nome, sub, cor) in enumerate(passos):
     s.text(x + 120, y + 45, nome, size=19, peso=700, cor="#fff"); s.text(x + 107, y + 76, sub, size=15, cor="#fff")
     if i % 4 != 3: s.seta([(x + 215, y + 50), (x + 245, y + 50)])
 s.seta([(900, 130), (900, 150), (127, 150), (127, 170)], cor=CINZA)
-s.text(500, 310, "Um único comando (provisionar.py) executa as 8 etapas e pode ser repetido sem estragar nada.", size=16, peso=700)
+s.text(500, 310, "Um único comando (provisionar.py) executa as 8 etapas. Repetir atualiza tudo e reinicia a demo.", size=16, peso=700)
 s.salvar("d10-provisionamento")
 print("diagramas gerados em", SAIDA)
