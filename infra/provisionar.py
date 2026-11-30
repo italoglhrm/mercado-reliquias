@@ -2,7 +2,7 @@
 
 Uso:  python infra/provisionar.py
 
-Recursos: S3, DynamoDB (5 tabelas), SQS (fila + DLQ), SNS, 8 Lambdas, API Gateway (REST).
+Recursos: S3, DynamoDB (4 tabelas), SQS (3 filas, cada uma com sua DLQ), SNS, 10 Lambdas, API Gateway (REST).
 Rodar de novo reinicia o estoque e recria a API (o frontend/.env.local é regravado).
 """
 import io
@@ -107,7 +107,16 @@ TABELAS = {
     "Notificacoes": dict(chave=[("visitanteId", "S"), ("criadoEm", "S")]),
 }
 
-# nome da Lambda -> (método, caminho). processar_pedido e registrar_notificacao não têm rota (SQS/SNS).
+# fila -> (Lambda que consome, tempo limite da Lambda em segundos). Cada fila tem a sua DLQ.
+FILAS = {
+    "fila-pedidos": ("processar_pedido", 15),
+    "fila-notificacoes": ("registrar_notificacao", 10),
+    "fila-email": ("enviar_email", 30),
+}
+FILAS_DO_TOPICO = ("fila-notificacoes", "fila-email")  # assinam o tópico SNS (fan-out)
+LIMITES = dict(FILAS.values())
+
+# nome da Lambda -> (método, caminho). As Lambdas das filas não têm rota.
 ROTAS = [
     ("listar_produtos", "GET", "/produtos"),
     ("adicionar_carrinho", "POST", "/carrinho"),
@@ -262,21 +271,50 @@ def popular_dados(imagens):
     log("{} produtos".format(len(CATALOGO)))
 
 
-def criar_mensageria():
-    print("[4] SQS e SNS")
-    dlq_url = sqs.create_queue(QueueName="fila-pedidos-dlq")["QueueUrl"]
-    dlq_arn = sqs.get_queue_attributes(QueueUrl=dlq_url, AttributeNames=["QueueArn"])["Attributes"]["QueueArn"]
-    fila_url = sqs.create_queue(
-        QueueName="fila-pedidos",
+def arn_da_fila(url):
+    return sqs.get_queue_attributes(QueueUrl=url, AttributeNames=["QueueArn"])["Attributes"]["QueueArn"]
+
+
+def criar_fila(nome, limite_lambda):
+    """Cria a fila e a sua DLQ (para onde vai a mensagem que falhar 3 vezes)."""
+    dlq_arn = arn_da_fila(sqs.create_queue(QueueName=nome + "-dlq")["QueueUrl"])
+    url = sqs.create_queue(QueueName=nome)["QueueUrl"]
+    sqs.set_queue_attributes(
+        QueueUrl=url,
         Attributes={
-            "VisibilityTimeout": "60",
+            # A AWS recomenda visibilidade de pelo menos 6x o tempo limite da função que consome a fila.
+            "VisibilityTimeout": str(6 * limite_lambda),
             "RedrivePolicy": json.dumps({"deadLetterTargetArn": dlq_arn, "maxReceiveCount": "3"}),
         },
-    )["QueueUrl"]
-    fila_arn = sqs.get_queue_attributes(QueueUrl=fila_url, AttributeNames=["QueueArn"])["Attributes"]["QueueArn"]
+    )
+    return {"url": url, "arn": arn_da_fila(url)}
+
+
+def criar_mensageria():
+    print("[4] SQS e SNS")
+    filas = {nome: criar_fila(nome, limite) for nome, (_consumidora, limite) in FILAS.items()}
     topico_arn = sns.create_topic(Name="topico-notificacoes")["TopicArn"]
-    log("fila-pedidos (DLQ após 3 tentativas), topico-notificacoes")
-    return fila_url, fila_arn, topico_arn
+    # Fan-out: o tópico deixa uma cópia do aviso em cada fila, e cada fila é consumida por sua própria Lambda.
+    for nome in FILAS_DO_TOPICO:
+        fila = filas[nome]
+        politica = {
+            "Version": "2012-10-17",
+            "Statement": [{
+                "Effect": "Allow", "Principal": {"Service": "sns.amazonaws.com"},
+                "Action": "sqs:SendMessage", "Resource": fila["arn"],
+                "Condition": {"ArnEquals": {"aws:SourceArn": topico_arn}},  # só este tópico pode enviar
+            }],
+        }
+        sqs.set_queue_attributes(QueueUrl=fila["url"], Attributes={"Policy": json.dumps(politica)})
+        sns.subscribe(TopicArn=topico_arn, Protocol="sqs", Endpoint=fila["arn"],
+                      Attributes={"RawMessageDelivery": "true"})
+    # Remove assinaturas antigas (Lambda direto no tópico) para o aviso não ser entregue em dobro.
+    for sub in sns.list_subscriptions_by_topic(TopicArn=topico_arn)["Subscriptions"]:
+        if sub["Protocol"] != "sqs" and sub["SubscriptionArn"].startswith("arn:"):
+            sns.unsubscribe(SubscriptionArn=sub["SubscriptionArn"])
+    log("{} (cada uma com sua DLQ, após 3 tentativas)".format(", ".join(FILAS)))
+    log("topico-notificacoes -> " + ", ".join(FILAS_DO_TOPICO))
+    return filas, topico_arn
 
 
 def criar_papel():
@@ -310,10 +348,11 @@ def criar_lambdas(ambiente, por_funcao=None):
     for nome in LAMBDAS:
         codigo = empacotar(nome)
         variaveis = {**ambiente, **por_funcao.get(nome, {})}
+        limite = LIMITES.get(nome, 30)
         try:
             lam.create_function(
                 FunctionName=nome, Runtime="python3.12", Role=PAPEL_ARN, Handler="handler.handler",
-                Code={"ZipFile": codigo}, Timeout=30, Environment={"Variables": variaveis},
+                Code={"ZipFile": codigo}, Timeout=limite, Environment={"Variables": variaveis},
             )
             acao = "criada"
         except ClientError as erro:
@@ -321,7 +360,7 @@ def criar_lambdas(ambiente, por_funcao=None):
                 raise
             lam.update_function_code(FunctionName=nome, ZipFile=codigo)
             lam.get_waiter("function_updated_v2").wait(FunctionName=nome)
-            lam.update_function_configuration(FunctionName=nome, Environment={"Variables": variaveis}, Timeout=30)
+            lam.update_function_configuration(FunctionName=nome, Environment={"Variables": variaveis}, Timeout=limite)
             acao = "atualizada"
         lam.get_waiter("function_active_v2").wait(FunctionName=nome)
         arns[nome] = lam.get_function(FunctionName=nome)["Configuration"]["FunctionArn"]
@@ -329,27 +368,15 @@ def criar_lambdas(ambiente, por_funcao=None):
     return arns
 
 
-def ligar_gatilhos(arns, fila_arn, topico_arn):
-    print("[6] Gatilhos: SQS -> processar_pedido | SNS -> registrar_notificacao e enviar_email")
-    ja = lam.list_event_source_mappings(FunctionName="processar_pedido")["EventSourceMappings"]
-    if not any(m["EventSourceArn"] == fila_arn for m in ja):
-        lam.create_event_source_mapping(
-            EventSourceArn=fila_arn, FunctionName="processar_pedido", BatchSize=1, Enabled=True
-        )
-    for assinante in ("registrar_notificacao", "enviar_email"):
-        sns.subscribe(TopicArn=topico_arn, Protocol="lambda", Endpoint=arns[assinante])
-        try:
-            lam.add_permission(
-                FunctionName=assinante, StatementId="sns-invoke",
-                Action="lambda:InvokeFunction", Principal="sns.amazonaws.com", SourceArn=topico_arn,
+def ligar_gatilhos(filas):
+    print("[6] Gatilhos: cada fila aciona a sua Lambda")
+    for nome, (consumidora, _limite) in FILAS.items():
+        ja = lam.list_event_source_mappings(FunctionName=consumidora)["EventSourceMappings"]
+        if not any(m["EventSourceArn"] == filas[nome]["arn"] for m in ja):
+            lam.create_event_source_mapping(
+                EventSourceArn=filas[nome]["arn"], FunctionName=consumidora, BatchSize=1, Enabled=True
             )
-        except ClientError as erro:
-            if erro.response["Error"]["Code"] != "ResourceConflictException":
-                raise
-    # O LocalStack não entrega e-mail pela assinatura "email" do SNS; removemos a antiga (fictícia).
-    for sub in sns.list_subscriptions_by_topic(TopicArn=topico_arn)["Subscriptions"]:
-        if sub["Protocol"] == "email" and sub["SubscriptionArn"].startswith("arn:"):
-            sns.unsubscribe(SubscriptionArn=sub["SubscriptionArn"])
+        log("{} -> {}".format(nome, consumidora))
 
 
 def criar_api(arns):
@@ -414,9 +441,9 @@ def provisionar_tudo():
     imagens = criar_s3()
     criar_tabelas()
     popular_dados(imagens)
-    fila_url, fila_arn, topico_arn = criar_mensageria()
+    filas, topico_arn = criar_mensageria()
     ambiente = {
-        "FILA_PEDIDOS_URL": fila_url.replace("localhost.localstack.cloud", "localhost"),
+        "FILA_PEDIDOS_URL": filas["fila-pedidos"]["url"].replace("localhost.localstack.cloud", "localhost"),
         "TOPICO_ARN": topico_arn,
         "BUCKET_IMAGENS": BUCKET,
         "S3_URL_PUBLICA": PUBLICO,
@@ -430,7 +457,7 @@ def provisionar_tudo():
     else:
         print("[i] E-mail real: desligado (faltam SMTP_* / EMAIL_DESTINO no .env). Os avisos na tela funcionam normalmente.")
     arns = criar_lambdas(ambiente, {"enviar_email": smtp})
-    ligar_gatilhos(arns, fila_arn, topico_arn)
+    ligar_gatilhos(filas)
     url_api = criar_api(arns)
     aquecer()
 

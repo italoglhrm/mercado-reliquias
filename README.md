@@ -51,8 +51,10 @@ e `fundo` (cor atrás da imagem, ex.: `"#ffffff"` para fotos com fundo branco).
 
 ## Avisos e e-mail
 
-Quando um pedido é processado, a Lambda consumidora publica no tópico SNS e duas Lambdas recebem a mensagem:
-`registrar_notificacao` grava o aviso mostrado na tela e `enviar_email` envia o e-mail (opcional).
+Quando um pedido é processado, a Lambda consumidora publica no tópico SNS, e o tópico deixa uma cópia da mensagem em
+duas filas SQS (padrão fan-out). A Lambda `registrar_notificacao` consome `fila-notificacoes` e grava o aviso mostrado na
+tela; `enviar_email` consome `fila-email` e envia o e-mail (opcional). Cada fila tem a sua DLQ: uma falha no e-mail é
+tentada de novo sem afetar o aviso na tela.
 
 Para ligar o e-mail real, preencha no `.env` (que não vai para o git) `SMTP_USER`, `SMTP_PASSWORD` (senha de app do
 Gmail, as 16 letras sem espaços) e `EMAIL_DESTINO`, confira com `python infra/testar_email.py` (envia um e-mail de exemplo
@@ -72,7 +74,8 @@ variáveis o e-mail fica desligado e o restante funciona normalmente. O LocalSta
 | GET | `/pedidos/{id}` | consultar_pedido |
 | GET | `/notificacoes/{visitanteId}` | listar_notificacoes |
 
-Além das rotas: `processar_pedido` (consome a fila SQS) e `registrar_notificacao` (assina o tópico SNS).
+Além das rotas, três Lambdas consomem filas: `processar_pedido` (`fila-pedidos`), `registrar_notificacao`
+(`fila-notificacoes`) e `enviar_email` (`fila-email`).
 
 ## Fluxo de uma compra
 
@@ -80,10 +83,11 @@ Além das rotas: `processar_pedido` (consome a fila SQS) e `registrar_notificaca
 2. A Lambda lê o carrinho, valida os produtos, calcula o total e **reserva o estoque de forma atômica** (transação
    condicional no DynamoDB: sem estoque, o pedido recebe `ESGOTADO`).
 3. Grava o pedido no **DynamoDB** (`RECEBIDO`) e envia a mensagem para a fila **SQS** `fila-pedidos`; responde 202.
-4. A Lambda `processar_pedido` (gatilho da fila) muda o status para `PROCESSANDO` → `CONFIRMADO` e publica no **SNS**.
-5. O tópico SNS entrega para a Lambda `registrar_notificacao` (grava a notificação mostrada na tela) e para a
-   assinatura de e-mail.
-6. Mensagens que falham 3 vezes vão para a DLQ `fila-pedidos-dlq`.
+4. A Lambda `processar_pedido` (gatilho da fila) muda o status para `PROCESSANDO`, publica no **SNS** e confirma
+   (`CONFIRMADO`).
+5. O tópico SNS entrega uma cópia em `fila-notificacoes` e outra em `fila-email`. As Lambdas `registrar_notificacao`
+   (grava o aviso mostrado na tela) e `enviar_email` consomem cada uma a sua fila.
+6. Em qualquer das três filas, a mensagem que falha 3 vezes vai para a DLQ correspondente (`<fila>-dlq`).
 
 Imagens dos produtos ficam no **S3** (`ecommerce-anime-imagens`); o DynamoDB guarda só o nome do arquivo.
 

@@ -38,6 +38,7 @@ def _publicar(pedido, tipo, mensagem):
             {
                 "pedidoId": pedido["id"],
                 "visitanteId": pedido["visitanteId"],
+                "criadoEm": pedido["criadoEm"],
                 "itens": [{"nome": i["nome"], "quantidade": int(i["quantidade"])} for i in pedido["itens"]],
                 "total": _brl(pedido["total"]),
                 "tipo": tipo,
@@ -65,14 +66,15 @@ def handler(evento, contexto):
             )
             continue
 
-        # Idempotência: só processa pedidos ainda no estado RECEBIDO (a SQS pode entregar duas vezes).
+        # Idempotência: a SQS pode entregar a mesma mensagem mais de uma vez. Pedido concluído é ignorado.
+        # PROCESSANDO também é aceito, para que uma falha no meio do caminho não deixe o pedido travado.
         try:
             pedidos.update_item(
                 Key={"id": pedido["id"]},
                 UpdateExpression="SET #s = :novo",
-                ConditionExpression="#s = :atual",
+                ConditionExpression="#s IN (:recebido, :novo)",
                 ExpressionAttributeNames={"#s": "status"},
-                ExpressionAttributeValues={":novo": "PROCESSANDO", ":atual": "RECEBIDO"},
+                ExpressionAttributeValues={":novo": "PROCESSANDO", ":recebido": "RECEBIDO"},
             )
         except ClientError as erro:
             if erro.response["Error"]["Code"] == "ConditionalCheckFailedException":
@@ -82,15 +84,17 @@ def handler(evento, contexto):
 
         time.sleep(ATRASO_DEMO_S)
 
+        # Publica ANTES de confirmar: se a publicação falhar, o pedido segue em PROCESSANDO,
+        # a mensagem volta para a fila e, na 3ª falha, vai para a DLQ.
+        _publicar(
+            pedido,
+            "PEDIDO_CONFIRMADO",
+            "Arrematação {} confirmada. Total de {}.".format(pedido["id"], _brl(pedido["total"])),
+        )
         pedidos.update_item(
             Key={"id": pedido["id"]},
             UpdateExpression="SET #s = :novo",
             ExpressionAttributeNames={"#s": "status"},
             ExpressionAttributeValues={":novo": "CONFIRMADO"},
-        )
-        _publicar(
-            pedido,
-            "PEDIDO_CONFIRMADO",
-            "Arrematação {} confirmada. Total de {}.".format(pedido["id"], _brl(pedido["total"])),
         )
     return {"processados": len(evento["Records"])}

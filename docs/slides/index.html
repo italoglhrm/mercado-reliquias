@@ -148,7 +148,7 @@ body.grade .num, body.grade #prog { display: none; }
 <section class="slide" data-k="図鑑">
   <div class="conteudo">
     <div class="cab"><p class="quem">Resumo · Bruno</p><h2>Visão geral</h2><p class="lede">Quem conversa com quem. Os números seguem o caminho de um pedido.</p></div>
-    <div class="corpo"><div class="folha"><img src="img/d01-arquitetura.png" width="1100" alt="Diagrama da arquitetura geral"></div></div>
+    <div class="corpo"><div class="folha"><img src="img/d01-arquitetura.png" width="990" alt="Diagrama da arquitetura geral"></div></div>
   </div>
 </section>
 
@@ -292,8 +292,8 @@ body.grade .num, body.grade #prog { display: none; }
 <!-- 14. Fila e tópico -->
 <section class="slide" data-k="通知">
   <div class="conteudo">
-    <div class="cab"><p class="quem">Parte 4 · Julia</p><h2>Fila e tópico</h2><p class="lede">O SQS organiza o processamento. O SNS espalha o aviso.</p></div>
-    <div class="corpo"><div class="folha"><img src="img/d06-mensageria.png" width="1500" alt="Fila SQS com DLQ e tópico SNS"></div></div>
+    <div class="cab"><p class="quem">Parte 4 · Julia</p><h2>Fila e tópico</h2><p class="lede">O SNS entrega uma cópia em cada fila. Cada Lambda consome a sua, com DLQ própria.</p></div>
+    <div class="corpo"><div class="folha"><img src="img/d06-mensageria.png" width="1420" alt="Filas SQS com DLQ e tópico SNS"></div></div>
   </div>
 </section>
 
@@ -301,7 +301,7 @@ body.grade .num, body.grade #prog { display: none; }
 <section class="slide" data-k="通知">
   <div class="conteudo">
     <div class="cab"><p class="quem">Parte 4 · Julia</p><h2>O pedido em segundo plano</h2><p class="lede">O cliente já recebeu “recebido”. O resto acontece depois.</p></div>
-    <div class="corpo"><div class="folha"><img src="img/d02b-compra-segundo-plano.png" width="1000" alt="Parte assíncrona da compra"></div></div>
+    <div class="corpo"><div class="folha"><img src="img/d02b-compra-segundo-plano.png" width="950" alt="Parte assíncrona da compra"></div></div>
   </div>
 </section>
 
@@ -320,8 +320,8 @@ body.grade .num, body.grade #prog { display: none; }
     <div class="corpo" style="justify-content: space-between">
       <ol class="passos coluna-texto">
         <li><span><b>Arrematar</b> e ficar em Arrematações<small>a barra avança: Em fila, Processando, Notificada</small></span></li>
-        <li><span>O aviso ao lado e o aviso flutuante<small>gravados por uma Lambda, vindos do SNS</small></span></li>
-        <li><span>O e-mail chegando na caixa de entrada<small>enviado por outra Lambda, do mesmo tópico</small></span></li>
+        <li><span>O aviso ao lado e o aviso flutuante<small>gravado pela Lambda que consome a fila de notificações</small></span></li>
+        <li><span>O e-mail chegando na caixa de entrada<small>enviado pela Lambda que consome a fila de e-mail</small></span></li>
       </ol>
       <div class="quadro" style="flex: 0 0 auto"><img src="img/email-exemplo.png" width="760" alt="Exemplo dos e-mails da loja"></div>
     </div>

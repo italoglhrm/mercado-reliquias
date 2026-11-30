@@ -1,7 +1,8 @@
-"""Assinante do tópico SNS que envia o aviso do pedido por e-mail de verdade (SMTP).
+"""Consumidora da fila 'fila-email', que assina o tópico SNS: envia o aviso do pedido por e-mail (SMTP).
 
 As credenciais chegam por variáveis de ambiente (vindas do arquivo .env na hora do provisionamento).
 Sem SMTP configurado, a função não faz nada e a loja continua funcionando normalmente.
+Se o envio falhar, o erro sobe e a SQS tenta de novo; na 3ª falha a mensagem vai para a DLQ.
 """
 import json
 import os
@@ -95,12 +96,13 @@ def handler(evento, contexto):
         return {"enviados": 0}
     enviados = 0
     for registro in evento.get("Records", []):
-        dados = json.loads(registro["Sns"]["Message"])
+        dados = json.loads(registro["body"])
         assunto, texto, html = montar(dados)
         try:
             enviar(cfg, assunto, texto, html)
-            enviados += 1
-            print("E-mail enviado: arrematação", dados.get("pedidoId"))
-        except Exception as erro:  # noqa: BLE001 - falha de e-mail não pode derrubar o pedido
+        except Exception as erro:
             print("Falha ao enviar o e-mail:", type(erro).__name__, str(erro)[:200])
+            raise  # devolve a mensagem à fila; o pedido não é afetado, pois o e-mail é uma etapa separada
+        enviados += 1
+        print("E-mail enviado: arrematação", dados.get("pedidoId"))
     return {"enviados": enviados}

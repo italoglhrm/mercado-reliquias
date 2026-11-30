@@ -64,9 +64,9 @@ class Svg:
 
 
 # ---------------------------------------------------------------------------------------------- D1 arquitetura geral
-s = Svg(1000, 650)
+s = Svg(1000, 715)
 s.caixa(20, 255, 150, 120, NAV, "Navegador", ["Site em React", "(no seu computador)"])
-s.moldura(205, 15, 780, 620, "LocalStack (container Docker): a AWS rodando no computador", cor=ESC)
+s.moldura(205, 15, 780, 690, "LocalStack (container Docker): a AWS rodando no computador", cor=ESC)
 s.caixa(245, 255, 130, 120, AGW, "API Gateway", ["recebe os", "pedidos do site"])
 s.caixa(545, 105, 190, 150, LAM, "Lambdas da API", ["listar_produtos", "adicionar_carrinho", "criar_pedido", "e mais 4"])
 s.caixa(775, 80, 175, 105, S3, "S3", ["imagens dos produtos", "o navegador busca", "direto no S3"])
@@ -74,19 +74,25 @@ s.caixa(775, 205, 175, 105, DDB, "DynamoDB", ["produtos, bolsas,", "pedidos e av
 s.caixa(545, 345, 190, 85, SQS, "Fila SQS", ["fila-pedidos (+ DLQ)"])
 s.caixa(545, 455, 190, 70, LAM, "processar_pedido", ["Lambda da fila"], tam=17)
 s.caixa(775, 455, 175, 70, SNS, "Tópico SNS", ["avisos do pedido"])
-s.caixa(745, 545, 205, 60, LAM, "registrar_notificacao", ["enviar_email"], tam=16)
-s.caixa(20, 545, 150, 70, MAIL, "E-mail", ["(SMTP, opcional)"])
+s.caixa(545, 558, 190, 48, SQS, "Fila SQS", ["fila-email (+ DLQ)"], tam=15)
+s.caixa(775, 558, 175, 48, SQS, "Fila SQS", ["notificações (+ DLQ)"], tam=15)
+s.caixa(545, 634, 190, 52, LAM, "enviar_email", ["Lambda"], tam=16)
+s.caixa(775, 634, 175, 52, LAM, "registrar_notificacao", ["Lambda"], tam=15)
+s.caixa(20, 628, 150, 65, MAIL, "E-mail", ["(SMTP, opcional)"])
 # setas
 s.seta([(170, 315), (245, 315)]); s.num(1, 188, 292)
 s.seta([(375, 300), (528, 300), (528, 190), (545, 190)]); s.num(2, 528, 245)
 s.seta([(735, 235), (775, 250)]); s.num(3, 755, 222)
 s.seta([(640, 255), (640, 345)]); s.num(4, 662, 300)
 s.seta([(640, 430), (640, 455)]); s.num(5, 662, 442)
-s.seta([(735, 480), (775, 480)]); s.num(6, 755, 460)
+s.seta([(735, 480), (775, 480)]); s.num(6, 755, 503)
 s.seta([(735, 470), (758, 470), (758, 295), (775, 295)])
-s.seta([(862, 525), (862, 545)]); s.num(7, 885, 535)
-s.seta([(950, 575), (968, 575), (968, 275), (950, 275)])
-s.seta([(745, 590), (170, 590)], marcador="seta"); s.num(8, 458, 570)
+s.seta([(862, 525), (862, 558)]); s.num(7, 885, 541)
+s.seta([(800, 525), (800, 541), (640, 541), (640, 558)])
+s.seta([(862, 606), (862, 634)]); s.num(8, 885, 620)
+s.seta([(640, 606), (640, 634)])
+s.seta([(950, 660), (968, 660), (968, 275), (950, 275)])
+s.seta([(545, 660), (170, 660)], marcador="seta"); s.num(9, 358, 660)
 s.salvar("d01-arquitetura")
 
 # ---------------------------------------------------------------------------------------------- D2a compra: parte síncrona
@@ -112,23 +118,24 @@ s.rotulo(500, 575, "O cliente já tem resposta. O resto acontece em segundo plan
 s.salvar("d02a-compra-sincrona")
 
 # ---------------------------------------------------------------------------------------------- D2b compra: segundo plano
-s = Svg(1000, 700)
-cols = [("Fila SQS", "", SQS, 85), ("processar_pedido", "Lambda", LAM, 285), ("DynamoDB", "", DDB, 485), ("Tópico SNS", "", SNS, 670), ("Avisos", "2 Lambdas", LAM, 865)]
+s = Svg(1000, 740)
+cols = [("Fila SQS", "pedidos", SQS, 80), ("processar_pedido", "Lambda", LAM, 252), ("DynamoDB", "", DDB, 424), ("Tópico SNS", "", SNS, 590), ("2 filas SQS", "com DLQ", SQS, 755), ("2 Lambdas", "avisos", LAM, 918)]
 for nome, sub, cor, x in cols:
-    s.caixa(x - 80, 15, 160, 62, cor, nome, [sub] if sub else [], tam=16)
-    s.o.append('<line x1="%d" y1="77" x2="%d" y2="685" stroke="#94a3b8" stroke-width="2" stroke-dasharray="6 6"/>' % (x, x))
+    s.caixa(x - 76, 15, 152, 62, cor, nome, [sub] if sub else [], tam=15)
+    s.o.append('<line x1="%d" y1="77" x2="%d" y2="725" stroke="#94a3b8" stroke-width="2" stroke-dasharray="6 6"/>' % (x, x))
 X = {n: x for n, _, _, x in cols}
-msg(125, "Fila SQS", "processar_pedido", "entrega a mensagem (gatilho)", 1)
-msg(190, "processar_pedido", "DynamoDB", "RECEBIDO → PROCESSANDO", 2)
-msg(255, "processar_pedido", "DynamoDB", "PROCESSANDO → CONFIRMADO", 3)
-msg(320, "processar_pedido", "Tópico SNS", "publica o aviso do pedido", 4)
-msg(385, "Tópico SNS", "Avisos", "entrega a mensagem às 2 Lambdas", 5)
-msg(450, "Avisos", "DynamoDB", "registrar_notificacao grava o aviso", 6)
-s.rotulo(990, 497, "enviar_email manda o e-mail (SMTP), se configurado", anchor="end", tam=14.5, cor=ESC)
-s.rect(215, 540, 590, 118, fill="#ecfdf5", stroke=VERDE, rx=12)
-s.rotulo(510, 572, "E o cliente? O site pergunta de 2 em 2 segundos:", tam=16, cor=VERDE, peso=700)
-s.rotulo(510, 600, "GET /pedidos?visitanteId=...  e  GET /notificacoes/...", tam=15, cor=ESC)
-s.rotulo(510, 628, "Quando o status vira CONFIRMADO, a barra completa e o aviso aparece na tela.", tam=15, cor=ESC)
+msg(125, "Fila SQS", "processar_pedido", "gatilho", 1)
+msg(190, "processar_pedido", "DynamoDB", "→ PROCESSANDO", 2)
+msg(255, "processar_pedido", "Tópico SNS", "publica o aviso do pedido", 3)
+msg(320, "processar_pedido", "DynamoDB", "→ CONFIRMADO", 4)
+msg(385, "Tópico SNS", "2 filas SQS", "uma cópia", 5)
+msg(450, "2 filas SQS", "2 Lambdas", "gatilho", 6)
+msg(515, "2 Lambdas", "DynamoDB", "registrar_notificacao grava o aviso", 7)
+s.rotulo(990, 560, "enviar_email manda o e-mail (SMTP), se configurado", anchor="end", tam=14.5, cor=ESC, fundo=False)
+s.rect(215, 590, 590, 118, fill="#ecfdf5", stroke=VERDE, rx=12)
+s.rotulo(510, 622, "E o cliente? O site pergunta de 2 em 2 segundos:", tam=16, cor=VERDE, peso=700)
+s.rotulo(510, 650, "GET /pedidos?visitanteId=...  e  GET /notificacoes/...", tam=15, cor=ESC)
+s.rotulo(510, 678, "Quando o status vira CONFIRMADO, a barra completa e o aviso aparece na tela.", tam=15, cor=ESC)
 s.salvar("d02b-compra-segundo-plano")
 
 # ---------------------------------------------------------------------------------------------- D4 modelo de dados
@@ -207,26 +214,30 @@ s.rotulo(40, 516, "4. o navegador baixa a imagem direto do S3, sem passar por ne
 s.salvar("d03-caminho-imagem")
 
 # ---------------------------------------------------------------------------------------------- D6 mensageria
-s = Svg(1000, 395, dy=125)
-s.caixa(20, 170, 190, 90, LAM, "criar_pedido", ["Lambda (produtora)"], tam=17)
-s.caixa(280, 150, 200, 130, SQS, "Fila SQS", ["fila-pedidos", "guarda as mensagens", "até alguém buscar"], tam=18)
-s.caixa(550, 170, 190, 90, LAM, "processar_pedido", ["Lambda (consumidora)"], tam=17)
-s.caixa(280, 380, 200, 90, "#9a1b4b", "DLQ", ["fila-pedidos-dlq", "mensagens que falharam"], tam=18)
-s.caixa(810, 150, 170, 130, SNS, "Tópico SNS", ["topico-notificacoes", "avisa vários", "interessados"], tam=17)
-s.caixa(790, 330, 200, 70, LAM, "registrar_notificacao", ["grava o aviso na tela"], tam=16)
-s.caixa(790, 425, 200, 70, LAM, "enviar_email", ["manda o e-mail (SMTP)"], tam=16)
-s.seta([(210, 215), (280, 215)]); s.num(1, 245, 192)
-s.seta([(480, 215), (550, 215)]); s.num(2, 515, 192)
-s.seta([(740, 215), (810, 215)]); s.num(3, 775, 192)
-s.seta([(895, 280), (895, 330)]); s.num(4, 920, 305)
-s.seta([(960, 280), (975, 280), (975, 460), (990, 460)] if False else [(895, 280), (895, 300), (775, 300), (775, 460), (790, 460)])
-s.seta([(380, 280), (380, 380)], tracejada=True, cor=VERM, marcador="setar")
-s.rotulo(395, 335, "depois de 3 falhas", anchor="start", tam=14.5, cor=VERM, peso=700)
-s.rect(20, 330, 230, 150, fill="#fdf2f8", stroke=SQS, rx=10)
-s.rotulo(135, 358, "Fila = fila de senhas", tam=16, peso=700, cor=SQS)
-s.rotulo(135, 384, "Quem pede não espera", tam=14.5); s.rotulo(135, 404, "quem vai atender.", tam=14.5)
-s.rotulo(135, 436, "Tópico = alto-falante", tam=16, peso=700, cor=SNS)
-s.rotulo(135, 462, "Um aviso, vários ouvintes.", tam=14.5)
+s = Svg(1000, 490)
+s.caixa(15, 50, 170, 90, LAM, "criar_pedido", ["Lambda (produtora)"], tam=17)
+s.caixa(250, 35, 180, 120, SQS, "Fila SQS", ["fila-pedidos", "+ DLQ própria"], tam=18)
+s.caixa(495, 50, 190, 90, LAM, "processar_pedido", ["Lambda (consumidora)"], tam=17)
+s.caixa(750, 35, 235, 120, SNS, "Tópico SNS", ["topico-notificacoes", "uma cópia em cada fila"], tam=17)
+s.caixa(565, 280, 200, 85, SQS, "Fila SQS", ["fila-notificacoes", "+ DLQ própria"], tam=17)
+s.caixa(790, 280, 195, 85, SQS, "Fila SQS", ["fila-email", "+ DLQ própria"], tam=17)
+s.caixa(565, 405, 200, 70, LAM, "registrar_notificacao", ["grava o aviso na tela"], tam=16)
+s.caixa(790, 405, 195, 70, LAM, "enviar_email", ["manda o e-mail (SMTP)"], tam=16)
+s.seta([(185, 95), (250, 95)]); s.num(1, 217, 72)
+s.seta([(430, 95), (495, 95)]); s.num(2, 462, 72)
+s.seta([(685, 95), (750, 95)]); s.num(3, 717, 72)
+s.seta([(800, 155), (800, 215), (665, 215), (665, 280)]); s.num(4, 665, 247)
+s.seta([(890, 155), (890, 280)]); s.num(4, 890, 247)
+s.seta([(665, 365), (665, 405)]); s.num(5, 690, 385)
+s.seta([(890, 365), (890, 405)]); s.num(5, 915, 385)
+s.rect(15, 215, 500, 260, fill="#fdf2f8", stroke=SQS, rx=10)
+s.rotulo(40, 250, "Fila (SQS) = fila de senhas", anchor="start", tam=17, peso=700, cor=SQS)
+s.rotulo(40, 276, "A mensagem espera até a Lambda dar conta dela.", anchor="start", tam=15)
+s.rotulo(40, 318, "Tópico (SNS) = alto-falante", anchor="start", tam=17, peso=700, cor=SNS)
+s.rotulo(40, 344, "Um aviso publicado, uma cópia para cada fila (fan-out).", anchor="start", tam=15)
+s.rotulo(40, 386, "DLQ = fila de mensagens mortas", anchor="start", tam=17, peso=700, cor=VERM)
+s.rotulo(40, 412, "Depois de 3 falhas, a mensagem vai para a DLQ da fila.", anchor="start", tam=15)
+s.rotulo(40, 436, "Se o e-mail falhar, o aviso na tela continua funcionando.", anchor="start", tam=15)
 s.salvar("d06-mensageria")
 
 # ---------------------------------------------------------------------------------------------- D8 estados do pedido
@@ -246,8 +257,8 @@ s.salvar("d08-estados-pedido")
 
 # ---------------------------------------------------------------------------------------------- D10 provisionamento
 s = Svg(1000, 330)
-passos = [("1", "S3", "bucket e imagens", S3), ("2", "DynamoDB", "4 tabelas", DDB), ("3", "Dados", "11 relíquias", DDB), ("4", "SQS e SNS", "fila, DLQ, tópico", SQS),
-          ("5", "Lambdas", "10 funções", LAM), ("6", "Gatilhos", "fila e tópico → Lambda", LAM), ("7", "API Gateway", "rotas → Lambdas", AGW), ("8", "Aquecer", "primeira chamada", CINZA)]
+passos = [("1", "S3", "bucket e imagens", S3), ("2", "DynamoDB", "4 tabelas", DDB), ("3", "Dados", "11 relíquias", DDB), ("4", "SQS e SNS", "3 filas, DLQs, tópico", SQS),
+          ("5", "Lambdas", "10 funções", LAM), ("6", "Gatilhos", "filas → Lambdas", LAM), ("7", "API Gateway", "rotas → Lambdas", AGW), ("8", "Aquecer", "primeira chamada", CINZA)]
 for i, (n, nome, sub, cor) in enumerate(passos):
     x = 20 + (i % 4) * 245; y = 30 + (i // 4) * 140
     s.rect(x, y, 215, 100, fill=cor, rx=12)
